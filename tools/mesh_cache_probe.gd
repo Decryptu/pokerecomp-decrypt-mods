@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Staging: GDScript = preload("staging.gd")
 const MOD := "user://mods/voxel3d"
 const SMALLEST_CELLS: int = 8
 
@@ -89,10 +90,9 @@ func _emit(
 		out["meshes"] = int(out["meshes"]) + group.size()
 		for mesh: ArrayMesh in group:
 			for surface: int in mesh.get_surface_count():
-				var vertices: PackedVector3Array = \
-					mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
 				@warning_ignore("integer_division")
-				out["triangles"] = int(out["triangles"]) + vertices.size() / 3
+				out["triangles"] = int(out["triangles"]) \
+					+ Staging.corners(mesh, surface).size() / 3
 	for entry: Array in mesher.take_models():
 		out["models"] = int(out["models"]) + 1
 		out["stamps"] = int(out["stamps"]) + (entry[1] as Array).size()

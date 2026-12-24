@@ -106,6 +106,9 @@ void fragment() {
 	if (drawn.a < 0.5) {
 		discard;
 	}
+	// Both sides of a card take the light its crown does: a side's own normal
+	// turns with the winding and leaves half of a forest in the dark.
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ALBEDO = mix(drawn.rgb, flood.rgb, flood.a);
 }
 """
@@ -113,6 +116,7 @@ void fragment() {
 var grass: ShaderMaterial = null
 var foliage: ShaderMaterial = null
 var _sprites: Dictionary = {}
+var _shaders: Dictionary = {}
 var _period: float = SWAY_PERIOD
 var _flood := Color(0.0, 0.0, 0.0, 0.0)
 
@@ -123,11 +127,19 @@ func _init() -> void:
 	grass.set_shader_parameter("walker", Vector4.ZERO)
 
 
+## One shader for every material of a kind: a shader of its own is compiled the
+## first time each is drawn, which is a frame of a tenth of a second.
+func _shader(code: String) -> Shader:
+	if not _shaders.has(code):
+		var shader := Shader.new()
+		shader.code = code.replace("__BEND__", BEND)
+		_shaders[code] = shader
+	return _shaders[code]
+
+
 func _material(code: String, reach: float) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = code.replace("__BEND__", BEND)
 	var made := ShaderMaterial.new()
-	made.shader = shader
+	made.shader = _shader(code)
 	made.set_shader_parameter("wind", WIND)
 	made.set_shader_parameter("period", _period)
 	made.set_shader_parameter("gust_length", GUST_LENGTH)

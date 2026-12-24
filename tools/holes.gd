@@ -7,6 +7,7 @@ extends SceneTree
 ## neither is counted. A mesh opening is not always a visible one, since a solid
 ## may stand behind it, so a picture still decides.
 
+const Staging: GDScript = preload("staging.gd")
 const MOD := "user://mods/voxel3d"
 const TILE: float = 8.0
 const GRID: float = 100.0
@@ -209,7 +210,7 @@ func _bare(meshes: Array) -> Array:
 	var high := Vector2i(-(1 << 30), -(1 << 30))
 	for mesh: ArrayMesh in meshes:
 		for surface: int in mesh.get_surface_count():
-			var points: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			var points: PackedVector3Array = Staging.corners(mesh, surface)
 			for at: int in range(0, points.size() - 2, 3):
 				var a: Vector3 = points[at]
 				var b: Vector3 = points[at + 1]
@@ -517,7 +518,7 @@ func _surfaces(meshes: Array) -> Array:
 	var surfaces: Array = []
 	for mesh: ArrayMesh in meshes:
 		for surface: int in mesh.get_surface_count():
-			surfaces.append(mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX])
+			surfaces.append(Staging.corners(mesh, surface))
 	return surfaces
 
 

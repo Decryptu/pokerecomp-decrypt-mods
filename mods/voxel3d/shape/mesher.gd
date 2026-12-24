@@ -9,6 +9,7 @@ extends RefCounted
 const Classes: GDScript = preload("classes.gd")
 const Levels: GDScript = preload("levels.gd")
 const Model: GDScript = preload("model.gd")
+const Quads: GDScript = preload("quads.gd")
 
 const TILE: float = 8.0
 const TILE_PX: int = 8
@@ -33,10 +34,6 @@ const SHADE_NORTH: Color = Color(0.64, 0.64, 0.64)
 const SHADE_TOP_FLAT: Color = Color(1.0, 1.0, 1.0)
 const SHADE_TOP_VOLUME: Color = Color(0.86, 0.86, 0.86)
 
-var _vertices := PackedVector3Array()
-var _normals := PackedVector3Array()
-var _uvs := PackedVector2Array()
-var _colors := PackedColorArray()
 
 ## Water and standing grass leave the terrain mesh: neither is opaque paint, so
 ## each wants its own material. Only a recess's TOP quad and a tuft's STANDING
@@ -44,17 +41,11 @@ var _colors := PackedColorArray()
 const SINK_TERRAIN: int = 0
 const SINK_WATER: int = 1
 const SINK_TUFT: int = 2
-var _water_vertices := PackedVector3Array()
-var _water_normals := PackedVector3Array()
-var _water_uvs := PackedVector2Array()
-var _water_colors := PackedColorArray()
-var _tuft_vertices := PackedVector3Array()
-var _tuft_normals := PackedVector3Array()
-var _tuft_uvs := PackedVector2Array()
-var _tuft_colors := PackedColorArray()
-## Per tuft vertex: height up its own clump, 0 at the root and 1 at the tip, and
-## the clump's phase. `ARRAY_TEX_UV2`, since UV is already the atlas.
-var _tuft_uv2s := PackedVector2Array()
+var _sinks: Array[RefCounted] = [Quads.new(), Quads.new(), Quads.new()]
+## Per tuft corner the second UV is its height up its own clump, 0 at the root
+## and 1 at the tip, and the clump's phase, since UV is already the atlas.
+var _tuft_foot: float = 0.0
+var _tuft_span: float = 8.0
 ## A quarter turn applied to everything `_quad` lays down. See `_turned`.
 var _turn: bool = false
 var _turn_pivot := Vector3.ZERO
@@ -206,6 +197,8 @@ const FENCE_AWAY: int = 2
 var _fence_arms := PackedByteArray()
 var _fence_done: Dictionary = {}
 var _fence_mask := PackedByteArray()
+var _fence_line := PackedByteArray()
+var _fence_posts: int = 0
 var _fence_tall: int = 0
 var _fence_wide: int = 0
 var _fence_tiles: Array = []
@@ -266,6 +259,7 @@ var _chunk_stairs := PackedInt32Array()
 var _chunk_fences := PackedInt32Array()
 var _chunk_skirt_fences: Array = []
 var _chunk_spots: Array = []
+var _chunk_models: Dictionary = {}
 var _chunk_shared: bool = false
 var _selected: Dictionary = {}
 ## The grid rows a scrolled band of the screen covers, empty for none. A chunk
@@ -583,31 +577,15 @@ func _open_chunk() -> void:
 	_chunk_fences = PackedInt32Array()
 	_chunk_skirt_fences = []
 	_chunk_spots = []
+	_chunk_models = {}
 	_chunk_shared = false
-	_vertices = PackedVector3Array()
-	_normals = PackedVector3Array()
-	_uvs = PackedVector2Array()
-	_colors = PackedColorArray()
-	_water_vertices = PackedVector3Array()
-	_water_normals = PackedVector3Array()
-	_water_uvs = PackedVector2Array()
-	_water_colors = PackedColorArray()
-	_tuft_vertices = PackedVector3Array()
-	_tuft_normals = PackedVector3Array()
-	_tuft_uvs = PackedVector2Array()
-	_tuft_colors = PackedColorArray()
-	_tuft_uv2s = PackedVector2Array()
+	_sinks = [Quads.new(), Quads.new(), Quads.new()]
 
 
 func _close_chunk() -> void:
-	var terrain: ArrayMesh = _mesh_of(_vertices, _normals, _uvs, _colors) \
-		if not _vertices.is_empty() else null
-	var water: ArrayMesh = _mesh_of(
-		_water_vertices, _water_normals, _water_uvs, _water_colors
-	) if not _water_vertices.is_empty() else null
-	var tufts: ArrayMesh = _mesh_of(
-		_tuft_vertices, _tuft_normals, _tuft_uvs, _tuft_colors, _tuft_uv2s
-	) if not _tuft_vertices.is_empty() else null
+	var terrain: ArrayMesh = _sinks[SINK_TERRAIN].mesh()
+	var water: ArrayMesh = _sinks[SINK_WATER].mesh()
+	var tufts: ArrayMesh = _sinks[SINK_TUFT].mesh()
 	if _scrolled(_chunks[_chunk_at]):
 		_mark_scrolled([terrain, water, tufts])
 	if terrain != null:
@@ -632,24 +610,6 @@ static func _mark_scrolled(meshes: Array) -> void:
 	for mesh: ArrayMesh in meshes:
 		if mesh != null:
 			mesh.set_meta(&"scrolled", true)
-
-
-func _mesh_of(
-	vertices: PackedVector3Array, normals: PackedVector3Array,
-	uvs: PackedVector2Array, colors: PackedColorArray,
-	uv2s: PackedVector2Array = PackedVector2Array()
-) -> ArrayMesh:
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_COLOR] = colors
-	if not uv2s.is_empty():
-		arrays[Mesh.ARRAY_TEX_UV2] = uv2s
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
 
 
 func size_pixels() -> Vector2:
@@ -945,6 +905,8 @@ func begin_resolve(source: RefCounted, shape: RefCounted) -> void:
 		else Vector2i.ZERO
 	_scroll_reach = source.band_reach_tiles() if band != Vector2i.ZERO else 0
 	_resolve_passes = _passes(source, shape)
+	_carved = {}
+	_tuft_drawings = {}
 
 
 ## Runs whole passes until the budget is spent, and answers whether the map is
@@ -2089,6 +2051,8 @@ func _fence(
 		return
 	if arms < 0:
 		arms = int(_fence_arms[ty * _size.x + tx])
+	if _fence_posts > 0:
+		arms = FENCE_ACROSS
 	var cell := Vector2i((tx - _margin.x) >> 1, (ty - _margin.y) >> 1)
 	var middle := Vector2(
 		_world_x(_margin.x + cell.x * CELL_TILES) + TILE,
@@ -2105,6 +2069,7 @@ func _fence_arm(
 ) -> void:
 	var along: float = middle.x if across else middle.y
 	var half_cell: float = float(CELL_TILES) * TILE * 0.5
+	var thick: float = float(_fence_posts) if _fence_posts > 0 else FENCE_THICK
 	@warning_ignore("integer_division")
 	var copies: int = maxi(1, CELL_TILES * TILE_PX / _fence_wide)
 	for copy: int in copies:
@@ -2143,21 +2108,49 @@ func _fence_arm(
 				var high: float = ground + float(_fence_tall - py)
 				var tile: int = _profile_tile(px, py)
 				var sub := Rect2i(px % TILE_PX, py % TILE_PX, run - px, deep)
-				var half: float = FENCE_THICK * 0.5
+				var half: float = thick * 0.5
 				var box := AABB(
 					Vector3(start + float(px), low, middle.y - half),
-					Vector3(float(run - px), high - low, FENCE_THICK)
+					Vector3(float(run - px), high - low, thick)
 				) if across else AABB(
 					Vector3(middle.x - half, low, start + float(px)),
-					Vector3(FENCE_THICK, high - low, float(run - px))
+					Vector3(thick, high - low, float(run - px))
 				)
 				var cap: bool = _fence_open(px, run, py - 1, py)
 				var west: bool = px == 0 or _fence_open(px - 1, px, py, py + deep)
 				var east: bool = run == _fence_wide or _fence_open(run, run + 1, py, py + deep)
-				_fence_box(box, atlas.uv_box(tile, sub),
-					atlas.uv_box(tile, Rect2i(sub.position, Vector2i.ONE)),
+				var paint: Vector2i = _fence_paint((px + run) >> 1, py)
+				_fence_box(box, atlas.uv_box(tile, sub), atlas.uv_box(
+					_profile_tile(paint.x, paint.y),
+					Rect2i(paint.x % TILE_PX, paint.y % TILE_PX, 1, 1)),
 					across, cap, west, east)
 				px = run
+
+
+## The first pixel down a column that is not the drawing's own line, which is
+## what the faces nobody drew are made of.
+func _fence_paint(px: int, py: int) -> Vector2i:
+	for row: int in range(py, _fence_tall):
+		if _fence_line[row * _fence_wide + px] == 0:
+			return Vector2i(px, row)
+	return Vector2i(px, py)
+
+
+## How wide a post stands where the drawing leaves air between them, or 0 for a
+## fence whose rail joins its posts. Loose posts stand as drawn whichever way
+## their row runs, since none of them faces along it.
+func _fence_post_width(mask: PackedByteArray) -> int:
+	var widest: int = 0
+	var run: int = 0
+	var gaps: int = 0
+	for px: int in _fence_wide:
+		var stands: bool = false
+		for py: int in _fence_tall:
+			stands = stands or mask[py * _fence_wide + px] == 1
+		run = run + 1 if stands else 0
+		gaps += int(not stands)
+		widest = maxi(widest, run)
+	return widest if gaps > 0 else 0
 
 
 func _fence_open(from_x: int, to_x: int, from_y: int, to_y: int) -> bool:
@@ -2323,6 +2316,8 @@ func _fence_profile(atlas: RefCounted) -> void:
 		for py: int in range(foot_row + 1, _fence_tall):
 			mask[py * _fence_wide + px] = 0
 	_fence_mask = mask
+	_fence_line = dark
+	_fence_posts = _fence_post_width(mask)
 
 
 ## The fence cut out of its background, flooded from the TOP ROW alone: a fence
@@ -4381,15 +4376,15 @@ const RING_SHARE: float = 0.7
 var _masks: Dictionary = {}
 
 
-func _mask_key(tiles: Array, filled: bool, outline: int) -> String:
-	return "%s,%d,%d" % [str(tiles), int(filled), outline]
+func _mask_key(tiles: Array, across: int, filled: bool, outline: int) -> String:
+	return "%s,%d,%d,%d" % [str(tiles), across, int(filled), outline]
 
 
 func _structure_mask(
 	tiles: Array, across: Vector2i, atlas: RefCounted, filled: bool,
 	outline: int = 0
 ) -> PackedByteArray:
-	var key: String = _mask_key(tiles, filled, outline)
+	var key: String = _mask_key(tiles, across.x, filled, outline)
 	if _masks.has(key):
 		return _masks[key]
 
@@ -4724,13 +4719,16 @@ var _built_model: bool = false
 func _place_model(tx: int, ty: int, atlas: RefCounted, base: float = INF) -> void:
 	var at: int = ty * _size.x + tx
 	var box: Rect2i = _span_box(at, tx, ty)
+	var ground: float = base if is_finite(base) else float(_ground_art(tx, ty).y)
+	if _chunk_models.get(box) == ground:
+		return
+	_chunk_models[box] = ground
 	var across: Vector2i = box.size
 	var start: Vector2i = box.position
 	var tiles: Array = []
 	for row: int in across.y:
 		for column: int in across.x:
 			tiles.append(_tile_at(start.x + column, start.y + row))
-	var ground: float = base if is_finite(base) else float(_ground_art(tx, ty).y)
 	for body: Array in _model_bodies_of(tiles, across, at, atlas):
 		var key: String = body[0]
 		var middle: Vector2 = body[1]
@@ -5829,11 +5827,13 @@ func _object_bin(
 			Vector3.UP, band, SHADE_TOP_FLAT
 		)
 		_tri(
-			_bin_point(centre, d0, foot - BIN_WALL, inner_floor),
-			_bin_point(centre, d1, foot - BIN_WALL, inner_floor),
-			Vector3(centre.x, inner_floor, centre.y),
+			[
+				_bin_point(centre, d0, foot - BIN_WALL, inner_floor),
+				_bin_point(centre, d1, foot - BIN_WALL, inner_floor),
+				Vector3(centre.x, inner_floor, centre.y),
+			],
 			Vector3.UP,
-			mouth.position, mouth.end, mouth.position + mouth.size * 0.5,
+			[mouth.position, mouth.end, mouth.position + mouth.size * 0.5],
 			SHADE_TOP_FLAT
 		)
 
@@ -7950,7 +7950,7 @@ func _cutout(
 	var start: Vector2i = box.position
 	var tiles: Array = _cutout_tiles(box, ground_tile)
 	var span := across * int(TILE)
-	var key: String = _mask_key(tiles, filled, outline)
+	var key: String = _mask_key(tiles, across.x, filled, outline)
 	var mask: PackedByteArray = _structure_mask(tiles, across, atlas, filled, outline)
 	var levels: PackedByteArray = _cell_levels(
 		mask, span, round_plan, roundi(depth),
@@ -7983,47 +7983,84 @@ func _cutout(
 		_sink_uv2 = Vector2(0.0, _hash_spot(Vector2i(tx, ty)))
 		_tuft_foot = base
 		_tuft_span = maxf(_carve_y(top) - base, 1.0)
-
-	var taken := PackedByteArray()
-	taken.resize(edge * edge)
-	for row: int in edge:
-		for column: int in edge:
-			if taken[row * edge + column] == 1 \
-					or not _drawn(mask, span, origin.x + column, origin.y + row):
-				continue
-			var level: int = levels[(origin.y + row) * span.x + origin.x + column]
-			var wide: int = 1
-			while column + wide < edge and taken[row * edge + column + wide] == 0 \
-					and _drawn(mask, span, origin.x + column + wide, origin.y + row) \
-					and levels[(origin.y + row) * span.x + origin.x + column + wide] == level:
-				wide += 1
-			var tall: int = 1
-			while row + tall < edge:
-				var whole: bool = true
-				for step: int in wide:
-					if taken[(row + tall) * edge + column + step] == 1 \
-							or not _drawn(mask, span, origin.x + column + step, origin.y + row + tall) \
-							or levels[(origin.y + row + tall) * span.x + origin.x + column + step] != level:
-						whole = false
-						break
-				if not whole:
-					break
-				tall += 1
-			for down: int in tall:
-				for across_step: int in wide:
-					taken[(row + down) * edge + column + across_step] = 1
-			var half: float = float(level) * 0.5
-			_cutout_box(
-				tx, tile, atlas, mask, origin, span, top,
-				Rect2i(column, row, wide, tall), mid - half, mid + half,
-				levels, level
-			)
-
+	var stands := Vector3(_world_x(tx), base, _world_z(ty))
+	var carving: Array = [
+		key, across, round_plan, roundi(depth), origin, top, mid - stands.z, tile, ground_tile,
+		_stem[at], _stem_rise[at], _carve_lift, swaying,
+	]
+	var into: RefCounted = _sinks[_sink]
+	if _carved.has(carving):
+		into.stamp(_carved[carving], stands, _sink_uv2.y)
+		_sink = SINK_TERRAIN
+		return
+	var from: int = into.vertices.size()
+	_carve_tile(tx, tile, atlas, mask, origin, span, top, mid, levels)
 	if _stem[at] > 0:
 		_stem_post(tx, mask, span, origin, mid, base, ground_tile,
 			_stem_shapes[int(_stem[at]) - 1] as Array, atlas)
-	if swaying:
-		_sink = SINK_TERRAIN
+	_carved[carving] = into.cut(from, stands, _sink_uv2.y)
+	_sink = SINK_TERRAIN
+
+
+## What a tile of a drawing was cut into, kept by everything that shapes it and
+## stood from its own corner, so the next one alike is laid down whole.
+var _carved: Dictionary = {}
+
+
+func _carve_tile(
+	tx: int, tile: int, atlas: RefCounted, mask: PackedByteArray, origin: Vector2i,
+	span: Vector2i, top: float, mid: float, levels: PackedByteArray
+) -> void:
+	var edge: int = int(TILE)
+	var drawn := PackedByteArray()
+	drawn.resize(edge * edge)
+	for row: int in edge:
+		for column: int in edge:
+			if _drawn(mask, span, origin.x + column, origin.y + row):
+				drawn[row * edge + column] = 1 \
+					+ levels[(origin.y + row) * span.x + origin.x + column]
+	for piece: Rect2i in _pieces(drawn, [Vector2i.RIGHT, Vector2i.DOWN]):
+		var level: int = drawn[piece.position.y * edge + piece.position.x] - 1
+		var half: float = float(level) * 0.5
+		_cutout_box(
+			tx, tile, atlas, mask, origin, span, top, piece, mid - half, mid + half,
+			levels, level
+		)
+
+
+## The rectangles a tile's marks fall into, each of one mark and grown along
+## the first of [param ways] before the second. A mark of 0 is nothing drawn.
+@warning_ignore("integer_division")
+static func _pieces(marks: PackedByteArray, ways: Array) -> Array[Rect2i]:
+	var edge: int = int(TILE)
+	var out: Array[Rect2i] = []
+	var left: PackedByteArray = marks.duplicate()
+	for at: int in left.size():
+		if left[at] == 0:
+			continue
+		var piece := Rect2i(at % edge, at / edge, 1, 1)
+		for way: Vector2i in ways:
+			while _grows(left, piece, way):
+				piece.size += way
+		for row: int in range(piece.position.y, piece.end.y):
+			for column: int in range(piece.position.x, piece.end.x):
+				left[row * edge + column] = 0
+		out.append(piece)
+	return out
+
+
+static func _grows(left: PackedByteArray, piece: Rect2i, way: Vector2i) -> bool:
+	var edge: int = int(TILE)
+	var across := Vector2i(way.y, way.x)
+	var from: Vector2i = piece.position + piece.size * way
+	if from.x >= edge or from.y >= edge:
+		return false
+	var mark: int = left[piece.position.y * edge + piece.position.x]
+	for step: int in piece.size.x * across.x + piece.size.y * across.y:
+		var at: Vector2i = from + across * step
+		if left[at.y * edge + at.x] != mark:
+			return false
+	return true
 
 
 ## The drawing a cutout's mask is cut from: its box, with a kerb in it read as
@@ -8775,75 +8812,58 @@ func _tufts(
 	var tile: int = _tiles[ty * _size.x + tx]
 	if tile < 0:
 		return
-	var stretch: float = LONG_GRASS_STRETCH if long else 1.0
+	var key: int = tile * 2 + int(long)
+	if not _tuft_drawings.has(key):
+		_tuft_drawings[key] = _tuft_of(tile, atlas, LONG_GRASS_STRETCH if long else 1.0)
+	_sinks[SINK_TUFT].stamp(
+		_tuft_drawings[key], Vector3(_world_x(tx), base, _world_z(ty)),
+		_hash_spot(Vector2i(tx, ty))
+	)
+
+
+var _tuft_drawings: Dictionary = {}
+
+
+func _tuft_of(tile: int, atlas: RefCounted, stretch: float) -> RefCounted:
+	var out: RefCounted = Quads.new()
 	var ground: int = _commonest(tile, atlas)
 	var edge: int = int(TILE)
-	var middle: float = _world_z(ty) + TILE * 0.5
+	var middle: float = TILE * 0.5
 	var back: float = middle - TUFT_THICK * 0.5
 	var front: float = middle + TUFT_THICK * 0.5
-	var phase: float = _hash_spot(Vector2i(tx, ty))
-	_sink = SINK_TUFT
-	_sink_uv2 = Vector2(0.0, phase)
-	_tuft_foot = base
-	_tuft_span = float(edge) * stretch
 	var blade := PackedByteArray()
 	blade.resize(edge * edge)
 	for py: int in edge:
 		for px: int in edge:
 			blade[py * edge + px] = int(atlas.pixel(tile, px, py) != ground)
-	var taken := PackedByteArray()
-	taken.resize(edge * edge)
-	for py: int in edge:
-		for px: int in edge:
-			if taken[py * edge + px] == 1 or blade[py * edge + px] == 0:
-				continue
-			var tall: int = 1
-			while py + tall < edge and taken[(py + tall) * edge + px] == 0 \
-					and blade[(py + tall) * edge + px] == 1:
-				tall += 1
-			var wide: int = 1
-			while px + wide < edge:
-				var whole: bool = true
-				for step: int in tall:
-					if taken[(py + step) * edge + px + wide] == 1 \
-							or blade[(py + step) * edge + px + wide] == 0:
-						whole = false
-						break
-				if not whole:
-					break
-				wide += 1
-			for down: int in tall:
-				for step: int in wide:
-					taken[(py + down) * edge + px + step] = 1
-			_tuft_box(
-				tx, tile, atlas, px, px + wide, py, py + tall, base, back, front,
-				blade, stretch
-			)
-	_sink = SINK_TERRAIN
-
-var _tuft_foot: float = 0.0
-var _tuft_span: float = 8.0
+	for piece: Rect2i in _pieces(blade, [Vector2i.DOWN, Vector2i.RIGHT]):
+		_tuft_box(
+			out, tile, atlas, piece.position.x, piece.end.x,
+			piece.position.y, piece.end.y, back, front, blade, stretch
+		)
+	out.rise(out.vertices.size(), 0.0, float(edge) * stretch, 0.0)
+	return out
 
 
 func _tuft_box(
-	tx: int, tile: int, atlas: RefCounted, from: int, to: int,
-	from_row: int, to_row: int, base: float, back: float, front: float,
+	into: RefCounted, tile: int, atlas: RefCounted, from: int, to: int,
+	from_row: int, to_row: int, back: float, front: float,
 	blade: PackedByteArray, stretch: float
 ) -> void:
 	var edge: int = int(TILE)
-	var x0: float = _world_x(tx) + float(from)
-	var x1: float = _world_x(tx) + float(to)
-	var low: float = base + float(edge - to_row) * stretch
-	var high: float = base + float(edge - from_row) * stretch
+	var x0: float = float(from)
+	var x1: float = float(to)
+	var low: float = float(edge - to_row) * stretch
+	var high: float = float(edge - from_row) * stretch
 	var uv: Rect2 = atlas.uv_box(
 		tile, Rect2i(from, from_row, to - from, to_row - from_row)
 	)
-	_quad(
+	into.quad(
 		Vector3(x0, low, front), Vector3(x1, low, front),
 		Vector3(x1, high, front), Vector3(x0, high, front),
 		Vector3(0.0, 0.0, 1.0), uv, SHADE_SOUTH
 	)
-	_quad(
+	into.quad(
 		Vector3(x1, low, back), Vector3(x0, low, back),
 		Vector3(x0, high, back), Vector3(x1, high, back),
 		Vector3(0.0, 0.0, -1.0), uv, SHADE_NORTH
@@ -8859,11 +8879,11 @@ func _tuft_box(
 			var lid: Rect2 = atlas.uv_box(
 				tile, Rect2i(from + run, from_row, step - run, 1)
 			)
-			_quad(
-				Vector3(_world_x(tx) + float(from + run), high, front),
-				Vector3(_world_x(tx) + float(from + step), high, front),
-				Vector3(_world_x(tx) + float(from + step), high, back),
-				Vector3(_world_x(tx) + float(from + run), high, back),
+			into.quad(
+				Vector3(float(from + run), high, front),
+				Vector3(float(from + step), high, front),
+				Vector3(float(from + step), high, back),
+				Vector3(float(from + run), high, back),
 				Vector3.UP, lid, SHADE_TOP_FLAT
 			)
 			run = -1
@@ -8878,19 +8898,19 @@ func _tuft_box(
 			if open and run < 0:
 				run = step
 			elif not open and run >= 0:
-				var y0: float = base + float(edge - from_row - step) * stretch
-				var y1: float = base + float(edge - from_row - run) * stretch
+				var y0: float = float(edge - from_row - step) * stretch
+				var y1: float = float(edge - from_row - run) * stretch
 				var side: Rect2 = atlas.uv_box(
 					tile, Rect2i(from if near else to - 1, from_row + run, 1, step - run)
 				)
 				if near:
-					_quad(
+					into.quad(
 						Vector3(x0, y0, back), Vector3(x0, y0, front),
 						Vector3(x0, y1, front), Vector3(x0, y1, back),
 						Vector3(-1.0, 0.0, 0.0), side, SHADE_SIDE
 					)
 				else:
-					_quad(
+					into.quad(
 						Vector3(x1, y0, front), Vector3(x1, y0, back),
 						Vector3(x1, y1, back), Vector3(x1, y1, front),
 						Vector3(1.0, 0.0, 0.0), side, SHADE_SIDE
@@ -8994,10 +9014,11 @@ func _wedge_end(
 	var over_a: bool = (a - b).dot(Vector3(float(step.x), 0.0, float(step.y))) > 0.0
 	var apex: Vector3 = (a if over_a else b) + Vector3(0.0, float(top - base), 0.0)
 	_tri(
-		a, b, apex, normal,
-		Vector2(uv.position.x, uv.position.y + uv.size.y),
-		Vector2(uv.position.x + uv.size.x, uv.position.y + uv.size.y),
-		Vector2(uv.position.x if over_a else uv.position.x + uv.size.x, uv.position.y),
+		[a, b, apex], normal,
+		[
+			Vector2(uv.position.x, uv.end.y), uv.end,
+			Vector2(uv.position.x if over_a else uv.end.x, uv.position.y),
+		],
 		shade
 	)
 
@@ -9759,44 +9780,11 @@ func _quad(
 		c = _turned(c)
 		d = _turned(d)
 		normal = Vector3(-normal.z, normal.y, normal.x)
-	var u0: float = uv.position.x
-	var v0: float = uv.position.y
-	var u1: float = u0 + uv.size.x
-	var v1: float = v0 + uv.size.y
-	_push(a, normal, Vector2(u0, v1), shade)
-	_push(c, normal, Vector2(u1, v0), shade)
-	_push(b, normal, Vector2(u1, v1), shade)
-	_push(a, normal, Vector2(u0, v1), shade)
-	_push(d, normal, Vector2(u0, v0), shade)
-	_push(c, normal, Vector2(u1, v0), shade)
-
-
-func _tri(
-	a: Vector3, b: Vector3, c: Vector3, normal: Vector3,
-	uv_a: Vector2, uv_b: Vector2, uv_c: Vector2, shade: Color
-) -> void:
-	_push(a, normal, uv_a, shade)
-	_push(c, normal, uv_c, shade)
-	_push(b, normal, uv_b, shade)
-
-
-func _push(vertex: Vector3, normal: Vector3, uv: Vector2, shade: Color) -> void:
-	if _sink == SINK_TERRAIN:
-		_vertices.push_back(vertex)
-		_normals.push_back(normal)
-		_uvs.push_back(uv)
-		_colors.push_back(shade)
-		return
+	var into: RefCounted = _sinks[_sink]
+	into.quad(a, b, c, d, normal, uv, shade)
 	if _sink == SINK_TUFT:
-		_tuft_vertices.push_back(vertex)
-		_tuft_normals.push_back(normal)
-		_tuft_uvs.push_back(uv)
-		_tuft_colors.push_back(shade)
-		_tuft_uv2s.push_back(Vector2(
-			clampf((vertex.y - _tuft_foot) / _tuft_span, 0.0, 1.0), _sink_uv2.y
-		))
-		return
-	_water_vertices.push_back(vertex)
-	_water_normals.push_back(normal)
-	_water_uvs.push_back(uv)
-	_water_colors.push_back(shade)
+		into.rise(Quads.FACE, _tuft_foot, _tuft_span, _sink_uv2.y)
+
+
+func _tri(corners: Array[Vector3], normal: Vector3, art: Array[Vector2], shade: Color) -> void:
+	_sinks[_sink].tri(corners, normal, art, shade)

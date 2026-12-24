@@ -7,6 +7,7 @@ const Frame3D: GDScript = preload("frame.gd")
 const Motes3D: GDScript = preload("motes.gd")
 const FarField3D: GDScript = preload("far_field.gd")
 const Grid: GDScript = preload("grid.gd")
+const Warm3D: GDScript = preload("warm.gd")
 
 const CELL: float = 16.0
 
@@ -61,6 +62,7 @@ var _frame: RefCounted = null
 var _models: Array[MultiMeshInstance3D] = []
 var _time_of_day: int = Gen2WorldPalette.TIME_MORNING
 var _motes: RefCounted = null
+var _warm: RefCounted = null
 var _motes_node: MultiMeshInstance3D = null
 var _far: RefCounted = null
 var _reach: float = FAR_DEFAULT
@@ -138,7 +140,17 @@ func _init() -> void:
 	viewport.add_child(_motes_node)
 
 	_build_layers()
+	_warm = _warmed()
 	set_time_of_day(_time_of_day)
+
+
+func _warmed() -> RefCounted:
+	var blank := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+	blank.fill(Color.WHITE)
+	return Warm3D.new(
+		camera, [_material, _water_shader.material, _wind.grass],
+		[_wind.foliage, _wind.sprite_material(ImageTexture.create_from_image(blank))]
+	)
 
 
 func _build_environment() -> void:
@@ -515,6 +527,7 @@ func _on_viewport_resized() -> void:
 
 
 func aim_camera(eye: Vector3, target: Vector3) -> void:
+	_warm.advance()
 	_motes_node.position = target
 	var direction: Vector3 = target - eye
 	if direction.length_squared() < 0.001:

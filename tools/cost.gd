@@ -4,6 +4,7 @@ extends SceneTree
 ## row also carries a hash of the map's geometry, so two runs diff map by map.
 
 const MOD := "user://mods/voxel3d"
+const Staging: GDScript = preload("staging.gd")
 const WORST: int = 8
 
 
@@ -92,7 +93,7 @@ func _initialize() -> void:
 		var shape_hash: int = 0
 		for mesh: ArrayMesh in meshes + mesher.take_water() + mesher.take_tufts():
 			for surface: int in mesh.get_surface_count():
-				var points: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+				var points: PackedVector3Array = Staging.corners(mesh, surface)
 				faces += points.size()
 				shape_hash = hash([shape_hash, points])
 		var stamps: int = 0
@@ -104,8 +105,7 @@ func _initialize() -> void:
 			var mesh: ArrayMesh = model[0]
 			var model_faces: int = 0
 			for surface: int in mesh.get_surface_count():
-				model_faces += (mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
-					as PackedVector3Array).size()
+				model_faces += Staging.corners(mesh, surface).size()
 			if not held.has(mesh.get_instance_id()):
 				held[mesh.get_instance_id()] = true
 				faces += model_faces
