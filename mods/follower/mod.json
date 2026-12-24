@@ -1,7 +1,7 @@
 {
   "id": "follower",
   "name": "Follower",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "api_version": 61,
   "entry": "mod.gd",
   "games": [

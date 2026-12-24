@@ -1,7 +1,7 @@
 {
   "id": "achievements",
   "name": "Achievements",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "api_version": 61,
   "entry": "mod.gd",
   "games": [
