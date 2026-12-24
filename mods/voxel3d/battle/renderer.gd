@@ -56,6 +56,7 @@ func _init() -> void:
 	_atlas = AtlasScript.new()
 	_arena = ArenaScript.new()
 	_stage = DioramaScript.new()
+	_stage.warm_tufts()
 	add_child(_stage.container)
 	_frost = Frost.new()
 	for panel: Rect2i in [ENEMY_PANEL, PLAYER_PANEL]:

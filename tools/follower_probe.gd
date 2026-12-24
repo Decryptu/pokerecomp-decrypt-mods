@@ -114,8 +114,10 @@ func _summary() -> Dictionary:
 
 func _report_party(party: GDScript, data: GameData, summary: Dictionary) -> int:
 	var failures: int = 0
+	var icon_of: Callable = func(index: int) -> int:
+		return data.mon_menu_icon(int((summary["species"] as Array)[index]))
 	for slot: int in range(1, (summary["species"] as Array).size() + 1):
-		var member: Dictionary = party.member(summary, data, slot)
+		var member: Dictionary = party.member(summary, icon_of, slot)
 		var number: int = int((summary["species"] as Array)[slot - 1])
 		var name: String = String(data.species(number).get("name", "?"))
 		if bool(member["out"]):
@@ -127,23 +129,23 @@ func _report_party(party: GDScript, data: GameData, summary: Dictionary) -> int:
 				slot, name, String(member["reason"]),
 			])
 	failures += 0 if _report(
-		"an egg does not walk", not bool(party.member(summary, data, 2)["out"])
+		"an egg does not walk", not bool(party.member(summary, icon_of, 2)["out"])
 	) else 1
 	var fainted: Dictionary = summary.duplicate(true)
 	(fainted["fainted"] as Array)[0] = true
 	failures += 0 if _report(
-		"a fainted lead does not walk", not bool(party.member(fainted, data, 1)["out"])
+		"a fainted lead does not walk", not bool(party.member(fainted, icon_of, 1)["out"])
 	) else 1
 	var fainted_nonlead: Dictionary = summary.duplicate(true)
 	(fainted_nonlead["fainted"] as Array)[2] = true
 	failures += 0 if _report(
 		"a fainted non-lead does not walk",
-		not bool(party.member(fainted_nonlead, data, 3)["out"])
+		not bool(party.member(fainted_nonlead, icon_of, 3)["out"])
 	) else 1
 	var empty: Dictionary = summary.duplicate(true)
 	empty["species"] = [] as Array[int]
 	failures += 0 if _report(
-		"an empty party sends nobody", not bool(party.member(empty, data, 1)["out"])
+		"an empty party sends nobody", not bool(party.member(empty, icon_of, 1)["out"])
 	) else 1
 	return failures
 

@@ -3,6 +3,8 @@ extends RefCounted
 ## The pass over the finished frame: the hour's tint, the grey, the flash, the
 ## depth of field and the letterbox.
 
+const Shaders: GDScript = preload("shaders.gd")
+
 const DAY_TINT: Array[Color] = [
 	Color(1.0, 0.96, 0.91),
 	Color(1.0, 1.0, 1.0),
@@ -20,6 +22,9 @@ shader_type canvas_item;
 uniform vec3 tint = vec3(1.0);
 uniform vec4 flash = vec4(1.0, 0.6666667, 0.3333333, 0.0);
 uniform bool flashing = false;
+// Generation 3's fades and weather, as one gain and one lift a channel.
+uniform vec3 gain = vec3(1.0);
+uniform vec3 lift = vec3(0.0);
 uniform vec4 screen_uv = vec4(0.0, 0.0, 1.0, 1.0);
 uniform bool masking = false;
 
@@ -99,7 +104,7 @@ void fragment() {
 			COLOR = gathered / 9.0;
 		}
 	}
-	COLOR.rgb *= tint;
+	COLOR.rgb = clamp(COLOR.rgb * tint * gain + lift, vec3(0.0), vec3(1.0));
 	if (graying) {
 		COLOR.rgb = vec3(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)));
 	}
@@ -151,10 +156,7 @@ var _eye_fov: float = 0.7
 
 
 func _init() -> void:
-	var shader := Shader.new()
-	shader.code = CODE
-	material = ShaderMaterial.new()
-	material.shader = shader
+	material = Shaders.material(CODE)
 	_apply()
 
 
@@ -197,6 +199,11 @@ func set_grayscale(graying: bool) -> void:
 		return
 	_graying = graying
 	_apply()
+
+
+func set_tone(gain: Vector3, lift: Vector3) -> void:
+	material.set_shader_parameter("gain", gain)
+	material.set_shader_parameter("lift", lift)
 
 
 func set_outside(outside: bool) -> void:

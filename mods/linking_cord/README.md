@@ -2,8 +2,9 @@
 
 Some Pokemon evolve only by being traded, which is impossible with nobody on
 the other end of the cable. Use the cord on one of them and it evolves on the
-spot. It runs on all six cartridges: ten trade evolutions on Gold, Silver and
-Crystal, four on Red, Blue and Yellow.
+spot. It runs on all eleven cartridges: four trade evolutions on Red, Blue and
+Yellow, ten on Gold, Silver and Crystal, and twelve on Ruby, Sapphire, Emerald,
+FireRed and LeafGreen.
 
 ## Using it
 
@@ -12,8 +13,9 @@ GIVE, TOSS, QUIT. USE opens the party list under `Use on which #MON?` and the
 cord is spent on the Pokemon you pick. On anything else it says
 `It won't have any effect.` and is not spent, exactly like a stone.
 
-What it works on, and the held items six of them need, come from the
-cartridge's own table. Generation I has the first four, and no held items:
+What it works on, and the held items some of them need, come from the
+cartridge's own table. Generation I has the four that hold nothing, and only
+Generation III has CLAMPERL:
 
 | Evolves | Into | Holding |
 | --- | --- | --- |
@@ -23,6 +25,8 @@ cartridge's own table. Generation I has the first four, and no held items:
 | SCYTHER | SCIZOR | METAL COAT |
 | SEADRA | KINGDRA | DRAGON SCALE |
 | PORYGON | PORYGON2 | UP-GRADE |
+| CLAMPERL | HUNTAIL | DEEPSEATOOTH |
+| CLAMPERL | GOREBYSS | DEEPSEASCALE |
 | KADABRA | ALAKAZAM | |
 | MACHOKE | MACHAMP | |
 | GRAVELER | GOLEM | |
@@ -44,21 +48,26 @@ for this item. One shelf on each cartridge:
 
 - **Gold, Silver, Crystal:** Goldenrod Dept Store 2F, at the counter that sells
   the ESCAPE ROPE, the REPEL and the POKe DOLL.
-- **Red, Blue, Yellow:** Celadon Dept Store 4F, the counter that sells the
-  evolution stones, after the LEAF STONE.
+- **Red, Blue, Yellow, FireRed, LeafGreen:** Celadon Dept Store 4F, the counter
+  that sells the evolution stones, after the last of them.
+- **Ruby, Sapphire, Emerald:** Lilycove Dept Store 3F, the counter that sells the
+  vitamins, since no counter in Hoenn sells a stone.
 
-## There is no item picture
+## Its picture
 
-Neither generation draws item sprites. The pack is a list of names over a
-picture of the pack itself, or a plain list on Red, Blue and Yellow. So the
+The first two generations draw no item sprites. The pack is a list of names over
+a picture of the pack itself, or a plain list on Red, Blue and Yellow. So the
 cord is a name, a quantity and, on Generation II, a description line in the
-cartridge's font, exactly like a MOON STONE.
+cartridge's font, exactly like a MOON STONE. Generation III draws every item, and
+the cord wears the UP-GRADE's picture there: the mod names a cartridge row and
+ships no art.
 
 ## What it needs
 
-An item row that names an evolution method, and a mart that
-says which map its counter stands on, which is how the Kanto shelf is found. The mod draws nothing
-and writes nothing: it names the method, and the host runs the same check a
-trade would, so the species, the consumed held item, the EVERSTONE refusal, the
-HP carried across and the new moves are all decided where the cartridge's own
-stones decide them.
+An item row that names an evolution method and whose picture it wears, and a mart
+that says which map its counter stands on, which is how a shelf is found where
+counters have no number of their own. It needs `api_version` 61, the first host
+whose items reach Generation III. The mod draws nothing and writes nothing: it
+names the method, and the host runs the same check a trade would, so the species,
+the consumed held item, the EVERSTONE refusal, the HP carried across and the new
+moves are all decided where the cartridge's own stones decide them.

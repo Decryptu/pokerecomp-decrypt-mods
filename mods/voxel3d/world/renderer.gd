@@ -82,6 +82,7 @@ func _init() -> void:
 	_mesher = MesherScript.new()
 	_rig = CameraRigScript.new()
 	_stage = DioramaScript.new()
+	_stage.warm_tufts()
 	add_child(_stage.container)
 	_transition = TransitionScript.new()
 	add_child(_transition)

@@ -3,6 +3,8 @@ extends RefCounted
 ## Leaves drifting across the daylight and fireflies at night: the one thing in
 ## this view the cartridge does not draw, so it is kept cheap and separable.
 
+const Shaders: GDScript = preload("shaders.gd")
+
 const COUNT: int = 40
 const SPREAD: Vector3 = Vector3(320.0, 96.0, 320.0)
 const RISE: float = 10.0
@@ -68,10 +70,7 @@ var _time_of_day: int = 1
 
 
 func _init() -> void:
-	var shader := Shader.new()
-	shader.code = CODE
-	material = ShaderMaterial.new()
-	material.shader = shader
+	material = Shaders.material(CODE)
 	material.set_shader_parameter("spread", SPREAD)
 	material.set_shader_parameter("drift", DRIFT)
 	material.set_shader_parameter("drift_period", DRIFT_PERIOD)

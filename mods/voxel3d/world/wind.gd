@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Shaders: GDScript = preload("shaders.gd")
+
 const WIND: Vector2 = Vector2(0.92, 0.39)
 const SWAY_PERIOD: float = 2.9
 ## Long enough that `TIME / period` is nothing, which is what stills a sway.
@@ -39,6 +41,8 @@ uniform float reach;
 // Where the player is standing, in world pixels, then how far the grass feels
 // them and how far it is pushed. A zero reach is nobody there.
 uniform vec4 walker;
+// World pixels off the tips, down to nothing at the roots.
+uniform float mown;
 __BEND__
 
 void vertex() {
@@ -56,6 +60,7 @@ void vertex() {
 	vec2 side = span > 0.001 ? away / span : normalize(wind);
 	VERTEX.xz += side * (1.0 - smoothstep(walker.z * 0.45, walker.z, span))
 		* walker.w * lean;
+	VERTEX.y -= mown * up;
 }
 
 void fragment() {
@@ -106,7 +111,29 @@ void fragment() {
 	if (drawn.a < 0.5) {
 		discard;
 	}
+	// Both sides of a card take the light its crown does: a side's own normal
+	// turns with the winding and leaves half of a forest in the dark.
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ALBEDO = mix(drawn.rgb, flood.rgb, flood.a);
+}
+"""
+
+const CROWN_CODE: String = """
+shader_type spatial;
+render_mode specular_disabled, diffuse_lambert;
+
+uniform sampler2D cutout : source_color, filter_nearest, repeat_disable;
+uniform float reach;
+__BEND__
+
+void vertex() {
+	float up = UV2.x;
+	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.xz += normalize(wind) * bend_at(at.xz, INSTANCE_CUSTOM.x) * reach * up * up;
+}
+
+void fragment() {
+	ALBEDO = mix(texture(cutout, UV).rgb, flood.rgb, flood.a);
 }
 """
 
@@ -124,10 +151,8 @@ func _init() -> void:
 
 
 func _material(code: String, reach: float) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = code.replace("__BEND__", BEND)
 	var made := ShaderMaterial.new()
-	made.shader = shader
+	made.shader = Shaders.of(code.replace("__BEND__", BEND))
 	made.set_shader_parameter("wind", WIND)
 	made.set_shader_parameter("period", _period)
 	made.set_shader_parameter("gust_length", GUST_LENGTH)
@@ -154,9 +179,17 @@ func set_flood(color: Color) -> void:
 
 
 func sprite_material(cutout: Texture2D) -> ShaderMaterial:
+	return _drawn(cutout, SPRITE_CODE)
+
+
+func crown_material(skin: Texture2D) -> ShaderMaterial:
+	return _drawn(skin, CROWN_CODE)
+
+
+func _drawn(cutout: Texture2D, code: String) -> ShaderMaterial:
 	if _sprites.has(cutout):
 		return _sprites[cutout]
-	var made: ShaderMaterial = _material(SPRITE_CODE, FOLIAGE_REACH)
+	var made: ShaderMaterial = _material(code, FOLIAGE_REACH)
 	made.set_shader_parameter("cutout", cutout)
 	_sprites[cutout] = made
 	return made

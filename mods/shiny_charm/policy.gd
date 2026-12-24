@@ -10,8 +10,4 @@ func _init(host: Gen2ModHost) -> void:
 
 
 func shiny_rolls(_context: Dictionary) -> int:
-	if _host == null:
-		return Charm.VANILLA_ROLLS
-	if int(_host.inventory().get(Charm.NUMBER, 0)) > 0:
-		return Charm.ROLLS
-	return Charm.VANILLA_ROLLS
+	return Charm.ROLLS if _host != null and Charm.is_held(_host) else Charm.VANILLA_ROLLS

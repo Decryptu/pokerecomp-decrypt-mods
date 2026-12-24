@@ -182,6 +182,23 @@ static func party_save(data: GameData, spec: String) -> Gen2SaveData:
 	return save
 
 
+## A surface's triangles corner by corner, shared or not, less those of no area.
+static func corners(mesh: ArrayMesh, surface: int) -> PackedVector3Array:
+	var arrays: Array = mesh.surface_get_arrays(surface)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var run := PackedInt32Array(range(points.size()))
+	if arrays[Mesh.ARRAY_INDEX] != null:
+		run = arrays[Mesh.ARRAY_INDEX]
+	var out := PackedVector3Array()
+	for at: int in range(0, run.size(), 3):
+		var a: Vector3 = points[run[at]]
+		var b: Vector3 = points[run[at + 1]]
+		var c: Vector3 = points[run[at + 2]]
+		if a != b and b != c and a != c:
+			out.append_array(PackedVector3Array([a, b, c]))
+	return out
+
+
 static func find_renderer(node: Node) -> Node:
 	var script: Script = node.get_script() as Script
 	if script != null and script.resource_path.begins_with("user://mods/") \

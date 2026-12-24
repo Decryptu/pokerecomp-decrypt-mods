@@ -22,8 +22,8 @@ settings were changed in. Randomness comes from one written-down generator in
 what is being decided and which row it is for, so turning one setting off does
 not move what another produced.
 
-A seed does not carry the cartridge. Each of the six games has its own tables,
-so seed `1234` is six different runs.
+A seed does not carry the cartridge. Each of the eleven games has its own tables,
+so seed `1234` is eleven different runs.
 
 ## A run belongs to its save
 
@@ -82,7 +82,8 @@ first entry, and every entry at level 5 or below, is drawn from moves that do
 damage, land four times in five and are not overwhelming, so a starter can always
 attack at level 5. A species does not repeat a move while an unused eligible one
 remains. On Red, Blue and Yellow the moves a species is born with are its level 1
-entries and are drawn the same way.
+entries and are drawn the same way. On Ruby, Sapphire, Emerald, FireRed and
+LeafGreen a move that never misses counts as landing.
 
 **Evolutions** keep their method and their parameter, so a stone evolution is
 still that stone at that level for that happiness, and only the target changes. A
@@ -104,7 +105,10 @@ or as dangerous as it was. Grass, surfing, both swarm tables, all three rods,
 day/night substitutions, Headbutt and Rock Smash sets, the Bug Contest and
 roaming Pokemon all go the same way, and their weights, thresholds, level bounds
 and live roaming positions are untouched. On Red, Blue and Yellow that is grass,
-surfing, every Super Rod table, the Old Rod's one slot and the Good Rod's two.
+surfing, every Super Rod table, the Old Rod's one slot and the Good Rod's two. On
+Ruby, Sapphire, Emerald, FireRed and LeafGreen it is grass, surfing, Rock Smash,
+the three rods, the swarms the television announces, all nine sets of Altering
+Cave and the roaming Pokemon.
 
 **Gifts and static Pokemon** change species only. Levels, held items, prices,
 scripts and completion flags stay put. A Game Corner prize that is a TM has no
@@ -113,7 +117,9 @@ species from the fossil and is not a site.
 
 **Starters** are distinct and strength-banded. The host changes the ball's
 picture and the Pokemon it gives as one transaction, and on Red and Blue the
-rival's pick still follows the table. Yellow's one starter is its Pikachu.
+rival's pick still follows the table. Yellow's one starter is its Pikachu. On
+FireRed and LeafGreen the ball the rival takes changes with it; in Hoenn the bag
+Birch dropped offers the three new ones.
 
 **Trades** redraw both sides in the same strength bands, on the trade site the
 host owns, so a second script naming the same trade is not changed by accident.
@@ -122,6 +128,7 @@ host owns, so a second script naming the same trade is not changed by accident.
 is preserved. **Badges** move by reward group: the sites that gave one badge
 give one other. **Shops** get one cartridge-wide remapping of item ids, keeping
 shelf sizes and prices. Shops gate nothing and take no part in the placement.
+Vending machines, decoration counters and berries are left alone.
 
 Items and badges are placed by assumed fill over the host's reachability. The
 badges, and the items the story reads or a field move needs, are placed one at
@@ -141,8 +148,9 @@ two badge attempts in three do on Gold, Silver and Crystal, and no fill of the
 first ten seeds on Red, Blue and Yellow. A category still unplaced after 64
 attempts, far rarer than one seed in a billion, stays vanilla with a warning.
 
-Creating a save runs the fill once: about one second on Red, Blue and Yellow and
-three to seven on Gold, Silver and Crystal. The host's model errs
+Creating a save runs the fill once: about one second on Red, Blue, Yellow, FireRed
+and LeafGreen, two to five on Gold, Silver and Crystal, and five to twelve on
+Ruby, Sapphire and Emerald, whose story reads four times the items. The host's model errs
 toward passing, so a placement proves there is no lock the model can see, not
 that every story state is beatable. Oak's aides on Red, Blue and Yellow are item
 sites that wait on their Pokedex count, so HM05, the ITEMFINDER and the EXP.ALL
@@ -179,9 +187,8 @@ member's stats page under a seed, or vanilla for a seed below zero, and
 `tools/randomizer_shop_shot.gd <game> <out.png> <seed>` a shop's shelf through
 its counter, so a run can be seen as well as counted.
 
-The mod needs `api_version` 44, the first host that answers
-`reachable_checks`, lists `progression_items()` and takes `{"item": 0}` and
-`{"badge": -1}` as a site that hands nothing.
+The mod needs `api_version` 61, the first host that lists every encounter table
+with `world_encounter_sites()` and carries a catalog of the Generation III games.
 
 ## Layout
 

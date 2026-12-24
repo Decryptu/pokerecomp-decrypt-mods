@@ -1,7 +1,8 @@
 # Achievements
 
-The things a run is remembered by, awarded as you reach them: thirty on Gold,
-Silver and Crystal, nineteen on Red, Blue and Yellow. A banner over the map says
+The things a run is remembered by, awarded as you reach them: nineteen on Red,
+Blue and Yellow, thirty on Gold, Silver and Crystal, twenty-one on Ruby, Sapphire,
+FireRed and LeafGreen, and twenty-three on Emerald. A banner over the map says
 which one you just got, and a page in the start menu says which are left.
 
 ## The thirty, on Johto
@@ -58,6 +59,21 @@ There is no Johto to clear, no RED at the top of MT.SILVER and no UNOWN, so
 those eleven are not offered. A shiny is what the game draws as one: a Kanto
 Pokemon whose DVs are shiny the day it is traded to Gold.
 
+## The twenty-one, on Generation III
+
+Eight badges of the region and one for all eight, each wearing its own drawing
+off the trainer card: STONE BADGE to RAIN BADGE in Hoenn, BOULDERBADGE to
+EARTHBADGE in Kanto. CHAMPION, FIRST CATCH, 100 CAUGHT, FULL PARTY, LEVEL 100,
+SHINY, RICH, HIGH ROLLER and ONE DAY ask what they ask everywhere else. The rest:
+
+| | |
+| --- | --- |
+| HOENN DEX, KANTO DEX | The region's own Pokedex as its diploma counts it: 200, or 150 |
+| NATIONAL DEX | The Pokedex that lists every region, given to you |
+| POKéDEX | All 386 |
+| SILVER SYMBOLS | Emerald: a symbol from each of the seven Frontier Brains |
+| GOLD SYMBOLS | Emerald: all fourteen |
+
 ## Every one is a state, not a moment
 
 An achievement asks what a save has, never what just happened: "eight badges",
@@ -94,7 +110,8 @@ warp or a running script all hold it until they are done, so it never lands on
 top of something you were reading.
 
 Gold, Silver, Red, Blue and Yellow ship neither that sign nor its frame, so the
-notice wears the ordinary text box there.
+notice wears the ordinary text box there. Generation III has a sign of its own for
+that, and the notice wears it.
 
 ## The page
 

@@ -2,7 +2,7 @@
   "id": "hidden_stats",
   "name": "Hidden Stats",
   "version": "0.2.1",
-  "api_version": 33,
+  "api_version": 61,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -10,7 +10,12 @@
     "yellow",
     "gold",
     "silver",
-    "crystal"
+    "crystal",
+    "ruby",
+    "sapphire",
+    "emerald",
+    "firered",
+    "leafgreen"
   ],
-  "description": "Adds a page to a Pokemon's stats screen showing its DVs and the stat experience each stat has trained."
+  "description": "Adds a page to a Pokemon's stats screen showing its DVs and the stat experience each stat has trained, or its IVs and EVs on Generation III."
 }

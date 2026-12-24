@@ -1,9 +1,14 @@
 extends RefCounted
 
+const Quads: GDScript = preload("quads.gd")
+
 const VOXEL: float = 2.0
 const ROCK_VOXEL: float = 1.0
 const POT_STALK: float = 5.0
 const LEAF_FLANK: float = 0.9
+const DEPTH_MOST: int = 3
+const DEPTH_SKY: float = 0.25
+const ROW_WEIGHT: float = 0.5
 
 const LEAF_NOISE: float = 0.22
 const RAGGED_FULL: float = 6.0
@@ -30,6 +35,7 @@ var _sway_span: float = 1.0
 var _sway_still: bool = false
 var _band := Color(0.5, 0.5, 0.5)
 var _wrap := PackedColorArray()
+var _row_depth: float = 0.0
 var _voxel: float = VOXEL
 
 
@@ -46,6 +52,8 @@ class Measure extends RefCounted:
 	var stretch: float = 0.0
 	var tones: PackedColorArray = PackedColorArray()
 	var shades: PackedColorArray = PackedColorArray()
+	var shares: PackedFloat32Array = PackedFloat32Array()
+	var depths: PackedFloat32Array = PackedFloat32Array()
 	var bark: PackedColorArray = PackedColorArray()
 	var bands: PackedColorArray = PackedColorArray()
 	var cap := Color(0.5, 0.5, 0.5)
@@ -225,6 +233,13 @@ static func _measure_crown(
 	out.shades = _rungs(
 		out.tones, _tones(mask, span, tiles, across, atlas, top, end, false)
 	)
+	out.shares = _shares(out.shades, _tally(
+		mask, span, tiles, across, atlas, Vector2i(top, end), DARK_INSIDE
+	))
+	for py: int in range(top, end + 1):
+		out.depths.append(_mean_rung(out.shades, _tally(
+			mask, span, tiles, across, atlas, Vector2i(py, py), DARK_INSIDE
+		)))
 	out.bands = _bands(mask, span, tiles, across, atlas, top, end)
 	out.cap = _cap(out.bands)
 	out.cap_rows = _cap_rows(out.bands, out.cap)
@@ -275,6 +290,11 @@ static func _measure_bark(out: Measure) -> void:
 		out.bark = wood
 
 
+const DARK_ALL: int = 0
+const DARK_INSIDE: int = 1
+const DARK_NONE: int = 2
+
+
 static func _rungs(
 	tones: PackedColorArray, shaded: PackedColorArray
 ) -> PackedColorArray:
@@ -298,37 +318,79 @@ static func _tones(
 	mask: PackedByteArray, span: Vector2i, tiles: Array, across: Vector2i,
 	atlas: RefCounted, from_row: int, to_row: int, drop_dark: bool = true
 ) -> PackedColorArray:
-	var counts: Dictionary = {}
-	var colours: Dictionary = {}
+	var counts: Dictionary = _tally(
+		mask, span, tiles, across, atlas, Vector2i(from_row, to_row),
+		DARK_NONE if drop_dark else DARK_ALL
+	)
 	var total: int = 0
-	for py: int in range(maxi(from_row, 0), mini(to_row + 1, span.y)):
-		for px: int in span.x:
-			if mask[py * span.x + px] == 0:
-				continue
-			@warning_ignore("integer_division")
-			var tile: int = tiles[(py / 8) * across.x + px / 8]
-			var index: int = atlas.pixel(tile, px % 8, py % 8)
-			if index < 0 or (drop_dark and atlas.is_dark(tile, index, 1)):
-				continue
-			var colour: Color = atlas.color_of(tile, index)
-			var key: int = colour.to_rgba32()
-			counts[key] = int(counts.get(key, 0)) + 1
-			colours[key] = colour
-			total += 1
+	for key: int in counts:
+		total += int(counts[key])
 	var ranked: Array = counts.keys()
 	ranked.sort_custom(func(a: int, b: int) -> bool: return counts[a] > counts[b])
 	var kept: Array = []
 	for key: int in ranked:
 		if int(counts[key]) * 100 < total * TONE_SHARE:
 			break
-		kept.append(colours[key])
+		kept.append(Color.hex(key))
 	if kept.is_empty() and not ranked.is_empty():
-		kept.append(colours[ranked[0]])
+		kept.append(Color.hex(ranked[0]))
 	kept.sort_custom(func(a: Color, b: Color) -> bool:
 		return _luminance(a) > _luminance(b))
 	var out := PackedColorArray()
 	for colour: Color in kept:
 		out.append(colour)
+	return out
+
+
+## The pixels of each colour the drawing wears between two rows, keyed by the
+## colour. A silhouette's own line is no surface, so a share leaves it out.
+static func _tally(
+	mask: PackedByteArray, span: Vector2i, tiles: Array, across: Vector2i,
+	atlas: RefCounted, rows: Vector2i, darks: int
+) -> Dictionary:
+	var counts: Dictionary = {}
+	for py: int in range(maxi(rows.x, 0), mini(rows.y + 1, span.y)):
+		for px: int in span.x:
+			if mask[py * span.x + px] == 0:
+				continue
+			@warning_ignore("integer_division")
+			var tile: int = tiles[(py / 8) * across.x + px / 8]
+			var index: int = atlas.pixel(tile, px % 8, py % 8)
+			if index < 0 or (darks != DARK_ALL and atlas.is_dark(tile, index, 1)
+					and (darks == DARK_NONE or _on_line(mask, span, px, py))):
+				continue
+			var key: int = atlas.color_of(tile, index).to_rgba32()
+			counts[key] = int(counts.get(key, 0)) + 1
+	return counts
+
+
+static func _on_line(mask: PackedByteArray, span: Vector2i, px: int, py: int) -> bool:
+	if px == 0 or py == 0 or px == span.x - 1 or py == span.y - 1:
+		return true
+	var at: int = py * span.x + px
+	return mask[at - 1] == 0 or mask[at + 1] == 0 \
+		or mask[at - span.x] == 0 or mask[at + span.x] == 0
+
+
+static func _mean_rung(shades: PackedColorArray, counts: Dictionary) -> float:
+	var rungs: float = 0.0
+	var held: float = 0.0
+	for at: int in shades.size():
+		var worn: float = float(counts.get(shades[at].to_rgba32(), 0))
+		rungs += worn * float(at)
+		held += worn
+	return rungs / held if held > 0.0 else 0.0
+
+
+## How much of the drawing is each shade or a lighter one, light to dark.
+static func _shares(shades: PackedColorArray, counts: Dictionary) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var held: float = 0.0
+	for shade: Color in shades:
+		held += float(counts.get(shade.to_rgba32(), 0))
+		out.append(held)
+	for at: int in out.size():
+		out[at] = out[at] / held if held > 0.0 else 1.0
 	return out
 
 
@@ -603,7 +665,7 @@ func _shell(solid: PackedByteArray, measured: Measure, frame: Frame) -> void:
 		var axes: Array = _plane_axes(side)
 		var planes: Dictionary = faces[side]
 		for plane: int in planes:
-			for run: Array in _merge(planes[plane]):
+			for run: Array in _fewest_runs(planes[plane]):
 				_emit_run(run, plane, side, axes, frame)
 
 
@@ -619,7 +681,55 @@ func _exposed(
 			for vx: int in frame.wide:
 				if solid[(vy * frame.wide + vz) * frame.wide + vx] != EMPTY:
 					_expose(out, solid, measured, frame, Vector3i(vx, vy, vz))
+	_grade(out, measured)
 	return out
+
+
+## Every leaf face holds how deep it lies until here, and takes its shade by its
+## rank among them, so the model wears each shade over as much of itself as the
+## drawing does.
+func _grade(faces: Dictionary, measured: Measure) -> void:
+	var depths: PackedFloat32Array = _depths_of(faces)
+	if depths.is_empty():
+		return
+	depths.sort()
+	var limits := PackedFloat32Array()
+	for share: float in measured.shares:
+		limits.append(depths[clampi(
+			roundi(share * float(depths.size())) - 1, 0, depths.size() - 1
+		)])
+	for cells: Dictionary in _planes_of(faces, SIDES):
+		for key: Vector2i in cells:
+			if cells[key] is float:
+				cells[key] = _shade_of(measured.shades, limits, cells[key])
+
+
+## What every leaf face but the undersides measured, which nobody looks up at.
+static func _depths_of(faces: Dictionary) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for cells: Dictionary in _planes_of(faces, SIDES.filter(
+		func(side: Vector3i) -> bool: return side.y >= 0
+	)):
+		for tone: Variant in cells.values():
+			if tone is float:
+				out.append(tone)
+	return out
+
+
+static func _planes_of(faces: Dictionary, sides: Array) -> Array:
+	var out: Array = []
+	for side: Vector3i in sides:
+		out.append_array((faces[side] as Dictionary).values())
+	return out
+
+
+static func _shade_of(
+	shades: PackedColorArray, limits: PackedFloat32Array, depth: float
+) -> Color:
+	for at: int in limits.size():
+		if depth <= limits[at]:
+			return shades[at]
+	return shades[shades.size() - 1]
 
 
 func _expose(
@@ -674,6 +784,7 @@ func _bands_at(measured: Measure, frame: Frame, vy: int) -> void:
 	var up: int = vy - frame.pot_high - frame.trunk_high
 	_band = _band_at(measured, up, frame.crown_high)
 	_wrap = _wrap_at(measured, up, frame.crown_high)
+	_row_depth = _row_of(measured.depths, up, frame.crown_high)
 	if vy < frame.pot_high and not measured.pot_bands.is_empty():
 		_band = measured.pot_bands[clampi(
 			measured.pot_bands.size() - 1 - int(float(vy) * _voxel),
@@ -693,6 +804,24 @@ static func _plane_axes(side: Vector3i) -> Array:
 
 static func _dot(at: Vector3i, axis: Vector3i) -> int:
 	return at.x * axis.x + at.y * axis.y + at.z * axis.z
+
+
+## A plane merged along its rows or its columns, whichever leaves fewer faces.
+static func _fewest_runs(cells: Dictionary) -> Array:
+	var rows: Array = _merge(cells)
+	var turned: Dictionary = {}
+	for at: Vector2i in cells:
+		turned[Vector2i(at.y, at.x)] = cells[at]
+	var columns: Array = _merge(turned)
+	if rows.size() <= columns.size():
+		return rows
+	for run: Array in columns:
+		var cell: Vector2i = run[0]
+		var wide: int = run[2]
+		run[0] = Vector2i(cell.y, cell.x)
+		run[2] = run[1]
+		run[1] = wide
+	return columns
 
 
 static func _merge(cells: Dictionary) -> Array:
@@ -741,6 +870,7 @@ func _emit_run(
 func _tree_mesh() -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_INDEX] = Quads.indices(_vertices.size())
 	arrays[Mesh.ARRAY_VERTEX] = _vertices
 	arrays[Mesh.ARRAY_NORMAL] = _normals
 	arrays[Mesh.ARRAY_COLOR] = _colors
@@ -821,7 +951,7 @@ const SIDES: Array[Vector3i] = [
 func _tone(
 	measured: Measure, fill: int, side: Vector3i, sky: int, near: int,
 	across: float
-) -> Color:
+) -> Variant:
 	if fill == POT:
 		return _band if side.y >= 0 else _band.darkened(0.25)
 	var palette: PackedColorArray = _palette_for(measured, fill)
@@ -829,19 +959,12 @@ func _tone(
 		return Color(0.3, 0.5, 0.25)
 	if measured.rock:
 		return _rock_tone(measured, palette, side, across)
-	return _leaf_tone(measured, palette, fill, side, sky, near)
-
-
-func _leaf_tone(
-	measured: Measure, palette: PackedColorArray, fill: int, side: Vector3i,
-	sky: int, near: int
-) -> Color:
 	if fill == BARK:
-		return _lit(palette, side, 0, 0, false)
+		return _barked(palette, side)
+	var flank: float = 0.0
 	if not measured.pot.is_empty():
-		var flank: float = -LEAF_FLANK if side.x < 0 or side.z < 0 else LEAF_FLANK
-		return _lit(palette, side, sky, near, false, flank)
-	return _lit(palette, side, sky, near, measured.shrub)
+		flank = -LEAF_FLANK if side.x < 0 or side.z < 0 else LEAF_FLANK
+	return _depth(side, sky, near) + flank + _row_depth * ROW_WEIGHT
 
 
 ## Bark for the trunk, and for leaves the shaded copy where there is one: a rock
@@ -871,21 +994,17 @@ func _rock_tone(
 	return palette[clampi(_ladder(palette, _band) + 1, 0, palette.size() - 1)]
 
 
-func _lit(
-	palette: PackedColorArray, side: Vector3i, sky: int, near: int, dark_mass: bool,
-	flank: float = 0.0
-) -> Color:
-	var rung: float = (1.0 if dark_mass else 0.0) + flank
+func _barked(palette: PackedColorArray, side: Vector3i) -> Color:
+	return palette[0] if side.y >= 0 or palette.size() < 2 \
+		else palette[0].lerp(palette[1], 0.6)
+
+
+## How deep in the crown a face lies: what stands over it, and what crowds it.
+static func _depth(side: Vector3i, sky: int, near: int) -> float:
+	var rung: float = float(mini(sky, DEPTH_MOST)) * DEPTH_SKY + float(near) / 26.0 * 1.6
 	if side.y > 0:
-		rung -= 0.5
-	elif side.y < 0:
-		rung += 0.6
-	rung += float(sky) * 0.5
-	rung += float(near) / 26.0 * 1.6
-	var top: int = palette.size() - 1
-	var at: float = clampf(rung, 0.0, float(top))
-	var low: int = int(floorf(at))
-	return palette[low].lerp(palette[mini(low + 1, top)], at - float(low))
+		return rung - 0.5
+	return rung + 0.6 if side.y < 0 else rung
 
 
 func _ladder(palette: PackedColorArray, colour: Color) -> int:
@@ -917,7 +1036,7 @@ func _quad_span(
 	var b: Vector3 = centre + across - rise
 	var c: Vector3 = centre + across + rise
 	var d: Vector3 = centre - across + rise
-	for vertex: Vector3 in [a, c, b, a, d, c]:
+	for vertex: Vector3 in [a, b, c, d]:
 		_vertices.push_back(vertex)
 		_normals.push_back(normal)
 		_colors.push_back(color)
@@ -994,17 +1113,7 @@ func impostor(measured: Measure) -> ArrayMesh:
 		_band_quad(Vector3(0.0, 0.0, 1.0), half, foot, head, tones[run])
 		_band_quad(Vector3(1.0, 0.0, 0.0), half, foot, head, tones[run])
 		run = last + 1
-
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _vertices
-	arrays[Mesh.ARRAY_NORMAL] = _normals
-	arrays[Mesh.ARRAY_COLOR] = _colors
-	arrays[Mesh.ARRAY_TEX_UV] = _sways
-	var mesh := ArrayMesh.new()
-	if not _vertices.is_empty():
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	return _tree_mesh()
 
 
 func sprite(measured: Measure) -> ArrayMesh:
@@ -1083,7 +1192,7 @@ func _band_quad(
 	var d: Vector3 = -across + Vector3(0.0, head, 0.0)
 	for side: float in [1.0, -1.0]:
 		var facing: Vector3 = normal * side
-		for vertex: Vector3 in ([a, c, b, a, d, c] if side > 0.0 else [a, b, c, a, c, d]):
+		for vertex: Vector3 in ([a, b, c, d] if side > 0.0 else [b, a, d, c]):
 			_vertices.push_back(vertex)
 			_normals.push_back(facing)
 			_colors.push_back(tone)

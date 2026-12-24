@@ -7,9 +7,6 @@ const STEPS: Dictionary = {
 	Vector2i.RIGHT: Gen2WorldSprite.FACING_RIGHT,
 }
 
-## A warp or initial placement has no coordinate shift to carry over.
-const NO_CARRY: Vector2i = Vector2i.MAX
-
 const KIND_STEP: StringName = &"step"
 const KIND_HOP: StringName = &"jump_step"
 
@@ -31,7 +28,7 @@ func observe(observation: Dictionary) -> Dictionary:
 
 	if map != _map:
 		_map = map
-		_carry(observation.get("shift", NO_CARRY), player_cell)
+		_carry(observation.get("shift", PokeWorldAPI.NO_SHIFT), player_cell)
 	if not _placed:
 		_cell = player_cell
 		_facing = player_facing
@@ -71,7 +68,7 @@ func drawn(progress: float) -> Dictionary:
 
 ## Map connections shift both cells; a distant landing is a warp.
 func _carry(shift: Vector2i, player_cell: Vector2i) -> void:
-	if not _placed or shift == NO_CARRY:
+	if not _placed or shift == PokeWorldAPI.NO_SHIFT:
 		_placed = false
 		return
 	_cell += shift

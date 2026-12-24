@@ -12,10 +12,6 @@ const SPECIAL_TWINS: Array[String] = ["sp_attack", "sp_defense"]
 const STARTING_LEVEL: int = 1
 const FISHING_LISTS: Array[String] = ["rods", "slots"]
 
-const ENCOUNTER_METHODS: Array[StringName] = [
-	&"grass", &"surf", &"swarm_grass", &"swarm_water",
-]
-
 const FISHING_GROUPS: int = 64
 
 const KIND_TREEMON: StringName = &"treemon"
@@ -32,7 +28,10 @@ const SPECIAL_KINDS: Array[StringName] = [
 const EARLY_LEVEL: int = 5
 const EARLY_POWER_MIN: int = 1
 const EARLY_POWER_MAX: int = 60
+## Four times in five: of 255, or of 100 on Generation III, where 0 never misses.
 const EARLY_ACCURACY_MIN: int = 204
+const GEN3_EARLY_ACCURACY_MIN: int = 80
+const GEN3_SURE_HIT: int = 0
 
 const TRAINER_WINDOW: int = 12
 
@@ -127,6 +126,7 @@ static func gather(data: GameData) -> Dictionary:
 		rank[by_total[index]] = index
 
 	return {
+		"generation": data.generation,
 		Gen2ContentOverlay.KIND_SPECIES: species,
 		Gen2ContentOverlay.KIND_MOVE: moves,
 		Gen2ContentOverlay.KIND_TRAINER: trainers,
@@ -171,19 +171,15 @@ static func _rows(reader: Callable, count: int, into: Dictionary) -> Array[int]:
 
 static func _encounters(data: GameData) -> Dictionary:
 	var out: Dictionary = {}
-	for map: Gen2WorldMap in data.world_maps():
-		for method: StringName in ENCOUNTER_METHODS:
-			var row: Dictionary = data.world_encounter(method, map.group, map.number)
-			if row.is_empty() or (row.get("slots", []) as Array).is_empty():
-				continue
-			var at: int = Gen2ContentOverlay.encounter_number(method, map.group, map.number)
-			if at < 0 or out.has(at):
-				continue
-			row = row.duplicate(true)
-			row["method"] = method
-			row["group"] = map.group
-			row["number"] = map.number
-			out[at] = row
+	for site: Dictionary in data.world_encounter_sites():
+		var row: Dictionary = data.world_encounter(
+			site["method"], site["group"], site["number"], site["variant"]
+		)
+		if (row.get("slots", []) as Array).is_empty():
+			continue
+		out[Gen2ContentOverlay.encounter_number(
+			site["method"], site["group"], site["number"], site["variant"]
+		)] = row.merged(site)
 	return out
 
 
@@ -398,14 +394,22 @@ static func _randomize_trainers(world: Dictionary, seed_value: int, out: Array) 
 	if (world["by_total"] as Array).is_empty():
 		return
 	for number: int in (world["trainer_numbers"] as Array[int]):
-		var roster: Array = (classes[number].get("trainers", []) as Array).duplicate(true)
+		var field: String = "party" if classes[number].has("party") else "trainers"
+		var roster: Array = (classes[number].get(field, []) as Array).duplicate(true)
 		if roster.is_empty():
 			continue
 		var rng := Rng.new()
 		rng.begin(seed_value, "trainer", number)
-		for trainer: Dictionary in roster:
-			_substitute(trainer.get("party", []), world, rng)
-		out.append({"number": number, "fields": {"trainers": roster}})
+		for party: Array in _parties(roster):
+			_substitute(party, world, rng)
+		out.append({"number": number, "fields": {field: roster}})
+
+
+## A Generation III row is one trainer, so its roster is a party. The others are
+## lists, whose `special_moves` name species that must stay.
+static func _parties(roster: Array) -> Array:
+	return roster.map(func(entry: Dictionary) -> Array: return entry["party"]) \
+		if (roster[0] as Dictionary).has("party") else [roster]
 
 
 static func _randomize_encounters(world: Dictionary, seed_value: int, out: Array) -> void:
@@ -420,7 +424,8 @@ static func _randomize_encounters(world: Dictionary, seed_value: int, out: Array
 		_substitute(slots, world, rng)
 		out.append({
 			"at": at, "method": StringName(row["method"]), "group": int(row["group"]),
-			"number": int(row["number"]), "fields": {"slots": slots},
+			"number": int(row["number"]), "variant": int(row["variant"]),
+			"fields": {"slots": slots},
 		})
 
 
@@ -569,9 +574,15 @@ static func _move_pools(world: Dictionary) -> Dictionary:
 			continue
 		damaging.append(number)
 		if power >= EARLY_POWER_MIN and power <= EARLY_POWER_MAX \
-				and accuracy >= EARLY_ACCURACY_MIN:
+				and _lands_early(world["generation"], accuracy):
 			early.append(number)
 	return {"any": any, "damaging": damaging, "early": early}
+
+
+static func _lands_early(generation: int, accuracy: int) -> bool:
+	if generation == RomRegistry.GEN3:
+		return accuracy == GEN3_SURE_HIT or accuracy >= GEN3_EARLY_ACCURACY_MIN
+	return accuracy >= EARLY_ACCURACY_MIN
 
 
 static func _listed(rows: Dictionary) -> Array:

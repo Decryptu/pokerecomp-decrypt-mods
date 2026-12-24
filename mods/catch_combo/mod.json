@@ -2,7 +2,7 @@
   "id": "catch_combo",
   "name": "Catch Combo",
   "version": "0.2.1",
-  "api_version": 34,
+  "api_version": 61,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -10,7 +10,12 @@
     "yellow",
     "gold",
     "silver",
-    "crystal"
+    "crystal",
+    "ruby",
+    "sapphire",
+    "emerald",
+    "firered",
+    "leafgreen"
   ],
   "description": "Catch the same species over and over and the odds of a shiny climb, the way a Catch Combo works in the Let's Go games. The combo counts a catch from anywhere, grass, water, a rod, a tree or a rock, and a box after each one says how long it is now."
 }

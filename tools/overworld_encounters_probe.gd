@@ -1,11 +1,15 @@
 extends SceneTree
 
+const Staging: GDScript = preload("staging.gd")
+const Session: GDScript = preload("gen3_session.gd")
+
 const DEFAULT_SEED: int = 1234
 const OTHER_SEED: int = 5678
 const ROAM_STEPS: int = 40
 const WALK_FRAMES: int = 400
 const SPREAD_RUNS: int = 200
 const SPREAD_OCTILES: int = 8
+const SPREAD_CELLS: int = 64
 const SPREAD_RATIO: float = 1.5
 const SHINY_SEED_ATTEMPTS: int = 20000
 const SHARE_RUNS: int = 400
@@ -18,6 +22,9 @@ const SHINY_DVS: int = (2 << 12) | (10 << 8) | (10 << 4) | 10
 
 var _plan: GDScript = null
 var _provider_script: GDScript = null
+var _context: Dictionary = {}
+var _method: StringName = Gen2WorldEncounter.METHOD_GRASS
+var _session: RefCounted = null
 
 
 ## What the host hands a provider, kept. The other three are the contract's.
@@ -49,12 +56,14 @@ func _initialize() -> void:
 		print("no cache at %s" % args[0])
 		quit(1)
 		return
-	var world: Gen2WorldAPI = _first_world(data)
+	var world: PokeWorldAPI = _advance_world(data) if data.generation == RomRegistry.GEN3 \
+		else _first_world(data)
 	if not _load_mod() or world == null:
 		print("no encounter plan or cartridge map")
 		quit(1)
 		return
 	var context: Dictionary = _host_context(world)
+	_context = context
 	var seed_value: int = int(args[1]) if args.size() > 1 else DEFAULT_SEED
 	var other_seed: int = int(args[2]) if args.size() > 2 else OTHER_SEED
 	print("cartridge  %s" % data.id)
@@ -84,10 +93,14 @@ func _load_mod() -> bool:
 
 func _print_population(context: Dictionary, seed_value: int) -> void:
 	for entry: Dictionary in _plan.build(context, seed_value, POPULATION):
-		print("  id %s cell %s species %d level %d dvs %04x%s" % [
+		print("  id %s cell %s species %d level %d %s%s" % [
 			String(entry["id"]), entry["cell"], int(entry["species"]), int(entry["level"]),
-			int(entry["dvs"]), " shiny" if _plan.is_shiny(int(entry["dvs"])) else "",
+			str(PokeWildIdentity.read(context, entry)), " shiny" if _is_shiny(entry) else "",
 		])
+
+
+func _is_shiny(entry: Dictionary) -> bool:
+	return PokeWildIdentity.is_shiny(_context, entry)
 
 
 func _report(what: String, passed: bool) -> int:
@@ -267,7 +280,7 @@ func _count_arrivals(live: Dictionary, now: Dictionary, seen: Dictionary, out: D
 
 func _shiny_id(entries: Array) -> StringName:
 	for entry: Dictionary in entries:
-		if _plan.is_shiny(int(entry["dvs"])):
+		if _is_shiny(entry):
 			return StringName(entry["id"])
 	return &""
 
@@ -275,7 +288,7 @@ func _shiny_id(entries: Array) -> StringName:
 ## A shiny carries no countdown and an ordinary Pokemon carries one.
 func _timers_sound(entries: Array) -> bool:
 	for entry: Dictionary in entries:
-		if _plan.is_shiny(int(entry["dvs"])) == entry.has(_provider_script.DESPAWN_AT):
+		if _is_shiny(entry) == entry.has(_provider_script.DESPAWN_AT):
 			return false
 	return true
 
@@ -303,7 +316,7 @@ func _battle_refills(provider: RefCounted, shiny_id: StringName) -> int:
 func _a_glowing_map(context: Dictionary) -> int:
 	for attempt: int in SHINY_SEED_ATTEMPTS:
 		for entry: Dictionary in _plan.build(context, attempt + 1, POPULATION):
-			if _plan.is_excellent(int(entry["dvs"])):
+			if _plan.is_excellent(_context, entry):
 				return attempt + 1
 	return 1
 
@@ -311,7 +324,7 @@ func _a_glowing_map(context: Dictionary) -> int:
 func _a_shiny_map(context: Dictionary) -> int:
 	for attempt: int in SHINY_SEED_ATTEMPTS:
 		for entry: Dictionary in _plan.build(context, attempt + 1, POPULATION):
-			if _plan.is_shiny(int(entry["dvs"])):
+			if _is_shiny(entry):
 				return attempt + 1
 	return 1
 
@@ -329,7 +342,7 @@ func _glowing(context: Dictionary) -> int:
 		for entry: Dictionary in provider.encounters():
 			if not entry.has("glow"):
 				continue
-			only_excellent = only_excellent and _plan.is_excellent(int(entry.get("dvs", 0)))
+			only_excellent = only_excellent and _plan.is_excellent(_context, entry)
 			var landed: Dictionary = Gen2WorldEncounters._glow(entry["glow"])
 			rungs[landed.get("amount", 0.0)] = true
 	return _report("a glow reaches only an excellent Pokemon, on %d rungs" % rungs.size(),
@@ -337,7 +350,7 @@ func _glowing(context: Dictionary) -> int:
 
 
 func _spread(context: Dictionary) -> int:
-	var cells: PackedVector2Array = (context["eligible"] as Dictionary)[&"grass"]
+	var cells: PackedVector2Array = (context["eligible"] as Dictionary)[_method]
 	var octiles: Array[int] = []
 	octiles.resize(SPREAD_OCTILES)
 	octiles.fill(0)
@@ -362,7 +375,7 @@ func _spread(context: Dictionary) -> int:
 ## each species and level in that share: the whole of what the cartridge's
 ## slot roll decides, on either generation's table.
 func _shares(context: Dictionary) -> int:
-	var table: Dictionary = (context["tables"] as Dictionary).get(&"grass", {})
+	var table: Dictionary = (context["tables"] as Dictionary).get(_method, {})
 	var slots: Array = table.get("slots", [])
 	var expected: Dictionary = {}
 	var total: int = 0
@@ -376,7 +389,7 @@ func _shares(context: Dictionary) -> int:
 	var drawn: Dictionary = {}
 	var draws: int = 0
 	var grass: Dictionary = context.duplicate(true)
-	grass["eligible"] = {&"grass": (context["eligible"] as Dictionary)[&"grass"]}
+	grass["eligible"] = {_method: (context["eligible"] as Dictionary)[_method]}
 	for run: int in SHARE_RUNS:
 		for entry: Dictionary in _plan.build(grass, DEFAULT_SEED + run, 16):
 			var key: Array = [int(entry["species"]), int(entry["level"])]
@@ -396,18 +409,18 @@ func _shares(context: Dictionary) -> int:
 
 ## A shiny the mod sends with `pulse` is announced by the host on this cartridge:
 ## the sparkle's sprites or its sound, within a few frames of standing.
-func _announced(world: Gen2WorldAPI, context: Dictionary) -> int:
-	var slots: Array = ((context["tables"] as Dictionary).get(&"grass", {}) as Dictionary) \
+func _announced(world: PokeWorldAPI, context: Dictionary) -> int:
+	var slots: Array = ((context["tables"] as Dictionary).get(_method, {}) as Dictionary) \
 		.get("slots", [])
-	var cells: PackedVector2Array = (context["eligible"] as Dictionary)[&"grass"]
+	var cells: PackedVector2Array = (context["eligible"] as Dictionary)[_method]
 	if slots.is_empty() or cells.is_empty():
 		return _report("the map offers a grass Pokemon to announce", false)
 	var capture := Capture.new()
 	capture.entries = [{
 		"id": &"probe:shiny", "cell": Vector2i(cells[0]),
 		"species": int(slots[0]["species"]), "level": int(slots[0]["min_level"]),
-		"dvs": SHINY_DVS, "pulse": true,
-	}]
+		"pulse": true,
+	}.merged(_shiny_identity())]
 	var encounters := Gen2WorldEncounters.new()
 	encounters.set_providers([capture])
 	encounters.set_world(world, Gen2BattleAnimData.from_game_data(world.data))
@@ -415,13 +428,24 @@ func _announced(world: Gen2WorldAPI, context: Dictionary) -> int:
 	var sounds: int = 0
 	for _frame: int in ANNOUNCE_FRAMES:
 		encounters.advance_frame()
-		sprites += encounters.pulse_sprites().size()
+		sprites += encounters.pulse_sprites().size() + encounters.take_sparkles().size()
 		sounds += encounters.frame_commands().size()
 	return _report("a shiny stands: %d entries" % encounters.entries().size(),
 			encounters.entries().size() == 1) \
 		+ _report("and is announced within %d frames: %d sprites, %d commands" % [
 			ANNOUNCE_FRAMES, sprites, sounds,
 		], sprites > 0 or sounds > 0)
+
+
+## A trainer's own number folded once is a personality that is shiny to them.
+func _shiny_identity() -> Dictionary:
+	if not _context.has("trainer_id"):
+		return {"dvs": SHINY_DVS}
+	var trainer: int = int(_context["trainer_id"])
+	return {
+		"personality": trainer >> 16 ^ trainer & 0xFFFF,
+		"ivs": [10, 10, 10, 10, 10, 10],
+	}
 
 
 func _taken(context: Dictionary) -> PackedVector2Array:
@@ -440,19 +464,34 @@ func _clear_of(entries: Array, taken: PackedVector2Array) -> bool:
 	return true
 
 
-## The first map with a grass table, stood up as the game would.
-func _first_world(data: GameData) -> Gen2WorldAPI:
+func _advance_world(data: GameData) -> PokeWorldAPI:
+	_method = &"land"
+	_session = Session.new()
+	var place: Array = Session.ROUTES[Gen3FieldInput.ENGINES[data.id]]
+	if not _session.open(data, Session.events_for(data), place[0], place[1]):
+		return null
+	return Gen3WorldAPI.new(_session.game.field)
+
+
+## The first map whose grass can be walked to from its open ground, which is all
+## the host offers a provider.
+func _first_world(data: GameData) -> PokeWorldAPI:
 	for map: Gen2WorldMap in data.world_maps():
 		if data.world_encounter(&"grass", map.group, map.number).is_empty():
 			continue
 		var tileset: Gen2WorldTileset = data.world_tileset(map.tileset)
-		if tileset != null:
-			return Gen2WorldAPI.new(data, map, tileset)
+		var ground: Vector2i = Staging.open_ground(map, Vector2i.ZERO)
+		if tileset == null or ground == Vector2i.MAX:
+			continue
+		var world := Gen2WorldAPI.new(data, map, tileset)
+		world.player_cell = ground
+		if (world.visible_encounter_cells()[_method] as PackedVector2Array).size() >= SPREAD_CELLS:
+			return world
 	return null
 
 
 ## The context the host builds for a provider, taken through the seam itself.
-func _host_context(world: Gen2WorldAPI) -> Dictionary:
+func _host_context(world: PokeWorldAPI) -> Dictionary:
 	var capture := Capture.new()
 	var encounters := Gen2WorldEncounters.new()
 	encounters.set_providers([capture])

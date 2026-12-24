@@ -4,7 +4,7 @@ Wild Pokemon walk around on the map instead of appearing during random steps.
 Each map holds a limited population drawn from its own active grass, cave and
 surf tables, each slot in the share the cartridge gives it. They only walk on
 cells where their encounter method applies, they disappear on a map change, and
-meeting one starts the normal wild battle. Runs on all six cartridges.
+meeting one starts the normal wild battle. Runs on all eleven cartridges.
 
 Each one walks at most one cell every 1.6 seconds, so you have time to walk
 around them. It walks the way a map object does, sliding between the two cells
@@ -38,7 +38,8 @@ and a text box all stand still, so a long fight costs nobody their place.
 
 On Gold, Silver and Crystal, times of day change what a route offers, and the
 map turns over into them rather than snapping: enter a route in daylight and its
-day Pokemon are replaced by night ones as each one's own time runs out.
+day Pokemon are replaced by night ones as each one's own time runs out. The other
+eight cartridges offer the same Pokemon at every hour.
 
 ## Where they stand
 
@@ -69,15 +70,18 @@ fishing rod. A Pokemon already on the map keeps the word it was drawn with; the
 next one to take its place is drawn with what is true then.
 
 A Pokemon whose four DVs total 50 or more out of 60 glows gold, so you can spot
-one worth battling from across a route. About one in sixty-five has it.
+one worth battling from across a route. About one in sixty-five has it. On
+Generation III the same share of the six IVs is 155 out of 186, which about one in
+four hundred and sixty has.
 
 The glow is the Pokemon's own four colours walked toward a light and back over
 0.8 seconds, not something drawn on top, so it can never be confused with the
 shiny sparkle, and both the 2D view and a 3D renderer draw it through the same
 palette path.
 
-A shiny never glows and cannot: shininess pins three DVs at 10 and caps ATTACK
-at 15, so 45 is the highest total a shiny can have.
+A shiny never glows. On the first two generations it could not: shininess pins
+three DVs at 10 and caps ATTACK at 15, so 45 is the highest total a shiny can
+have.
 
 The glow changes nothing else. The DVs are the ones carried into the battle, and
 a Pokemon caught without noticing its glow is the same Pokemon.

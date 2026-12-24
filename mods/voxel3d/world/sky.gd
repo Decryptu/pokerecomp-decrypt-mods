@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Shaders: GDScript = preload("shaders.gd")
+
 const DITHER_START: float = 0.6
 const DITHER_CELL: float = 2.0
 const BANDS: float = 6.0
@@ -48,10 +50,7 @@ var _material: ShaderMaterial = null
 
 
 func _init() -> void:
-	var shader := Shader.new()
-	shader.code = CODE
-	_material = ShaderMaterial.new()
-	_material.shader = shader
+	_material = Shaders.material(CODE)
 	_material.set_shader_parameter("bands", BANDS)
 	_material.set_shader_parameter("dither_start", DITHER_START)
 	_material.set_shader_parameter("cell", DITHER_CELL)

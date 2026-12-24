@@ -2,7 +2,7 @@
   "id": "voxel3d",
   "name": "Voxel 3D",
   "version": "0.16.0",
-  "api_version": 49,
+  "api_version": 61,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -10,7 +10,12 @@
     "yellow",
     "gold",
     "silver",
-    "crystal"
+    "crystal",
+    "ruby",
+    "sapphire",
+    "emerald",
+    "firered",
+    "leafgreen"
   ],
-  "description": "Draws the overworld in 3D, built from the cartridge's own tiles, on Kanto and Johto alike. Sky colours follow the clock, water is animated, and you can move the camera. Battles happen on the map you were standing on, while menus stay 2D and pixel-perfect."
+  "description": "Draws the overworld in 3D, built from the cartridge's own tiles, from Kanto to Hoenn. Sky colours follow the clock, water is animated, and you can move the camera. Battles happen on the map you were standing on, while menus stay 2D and pixel-perfect."
 }

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rng := preload("rng.gd")
-const EXCELLENT_TOTAL: int = 50
+const EXCELLENT: float = 50.0 / 60.0
 
 
 static func build(
@@ -56,28 +56,21 @@ static func _make(
 	var facing: int = random.below(4)
 	var species: int = int(slot.get("species", 0))
 	var level: int = minimum + random.below(maximum_level - minimum + 1)
-	return {
+	var entry: Dictionary = {
 		"id": StringName("%s:%d" % [id_prefix, number]),
 		"method": method,
 		"cell": Vector2i(candidate["cell"]),
 		"facing": facing,
 		"species": species,
 		"level": level,
-		"dvs": _dvs(random, context, species, level, method),
 	}
+	entry.merge(PokeWildIdentity.roll(context, slot, level, method, random.below))
+	return entry
 
 
-static func is_shiny(dvs: int) -> bool:
-	return Gen2Stats.is_shiny(dvs)
-
-
-static func is_excellent(dvs: int) -> bool:
-	if is_shiny(dvs):
-		return false
-	var total: int = 0
-	for shift: int in [12, 8, 4, 0]:
-		total += (dvs >> shift) & 0xf
-	return total >= EXCELLENT_TOTAL
+static func is_excellent(context: Dictionary, entry: Dictionary) -> bool:
+	return PokeWildIdentity.potential(entry) >= EXCELLENT \
+		and not PokeWildIdentity.is_shiny(context, entry)
 
 
 static func _candidates(context: Dictionary) -> Array:
@@ -117,27 +110,3 @@ static func _slot(slots: Array, random: RefCounted) -> Dictionary:
 		if roll < 0:
 			return slot.duplicate(true)
 	return {}
-
-
-static func _dvs(
-	random: RefCounted, context: Dictionary, species: int, level: int, method: StringName
-) -> int:
-	var map: Vector2i = Vector2i(context.get("map", Vector2i(-1, -1)))
-	var rolls: int = Gen2ModHost.shiny_roll_count({
-		"species": species,
-		"level": level,
-		"method": method,
-		"map_group": map.x,
-		"map_number": map.y,
-	})
-	var word: int = _roll_dvs(random)
-	for _extra: int in maxi(0, rolls - 1):
-		if is_shiny(word):
-			break
-		word = _roll_dvs(random)
-	return word
-
-
-static func _roll_dvs(random: RefCounted) -> int:
-	return (random.below(16) << 12) | (random.below(16) << 8) \
-		| (random.below(16) << 4) | random.below(16)

@@ -148,8 +148,7 @@ func _report_foliage() -> void:
 			continue
 		maps += 1
 		for surface: int in mesh.mesh.get_surface_count():
-			faces += (mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
-				as PackedVector3Array).size() / 3
+			faces += Staging.corners(mesh.mesh, surface).size() / 3
 	print("houses     %d maps, %d triangles" % [maps, faces])
 
 
