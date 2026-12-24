@@ -38,7 +38,6 @@ tools/gen3_shot.gd    photographs a Generation III game through its own screen;
                       gen3_view.gd does it in 3D, with the 2D picture beside it
 tools/gen3_session.gd a Generation III game stood up on a map, for those three
 docs/icons_4x/<id>.png  the same icon at 4x, for the README table only
-.github/workflows/    announce.yml posts a published release to Discord
 ```
 
 `mods/<id>/` is copied verbatim into `user://mods/<id>/`, so nothing outside it
@@ -73,12 +72,6 @@ A release is made by hand, one mod at a time: `tools/package.sh <id>` builds the
 archive, the release is created for the tag `<id>-<version>` with that archive
 on it, and the `index.json` row naming it goes in last, since a row pointing at
 a tag that does not exist advertises a download that 404s.
-
-Publishing the release posts its URL to the project's Discord through
-`.github/workflows/announce.yml`, which reads the `DISCORD_RELEASE_WEBHOOK`
-repository secret. The game's own repository announces itself the same way, so
-the two read alike in the channel. A fork has no such secret, and the workflow
-says so and fails rather than posting nowhere quietly.
 
 A row in `index.json` repeats the manifest's `games`, so the launcher's mod page
 and the library site know which cartridges a mod is for before it is installed.
