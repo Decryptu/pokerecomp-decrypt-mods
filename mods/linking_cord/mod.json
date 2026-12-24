@@ -1,7 +1,7 @@
 {
   "id": "linking_cord",
   "name": "Linking Cord",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "api_version": 61,
   "entry": "mod.gd",
   "games": [
