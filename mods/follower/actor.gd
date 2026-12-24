@@ -6,12 +6,13 @@ const Trail := preload("trail.gd")
 const Finder := preload("finder.gd")
 
 const HEART_FRAMES: int = 60
-## Red and Blue carry no heart sheet, so a petted follower there smiles instead.
-const HEART_SHEET: String = "heart"
+const SWIMMING: Array[StringName] = [
+	PokeWorldAPI.MOVEMENT_SURF, PokeWorldAPI.MOVEMENT_DIVE,
+]
 
 var _host: Gen2ModHost = null
 var _id: StringName = &"follower"
-var _world: Gen2WorldAPI = null
+var _world: PokeWorldAPI = null
 var _trail: RefCounted = Trail.new()
 var _settings: Dictionary = Options.settings(null)
 var _recalled: bool = false
@@ -31,13 +32,14 @@ func configure(host: Gen2ModHost, id: StringName) -> void:
 	host.action_changed.connect(_on_action_changed)
 
 
-func set_world(world: Gen2WorldAPI) -> void:
+func set_world(world: PokeWorldAPI) -> void:
 	_world = world
 	_pose = {}
 	_heart = 0
 	_stood_at = Vector2i.MAX
+	## Red and Blue carry no heart, so a petted follower there smiles instead.
 	_emote = Gen2WorldActors.EMOTE_HEART \
-		if world == null or not world.data.overworld_effect(HEART_SHEET).is_empty() \
+		if world == null or world.has_emote(Gen2WorldActors.EMOTE_HEART) \
 		else Gen2WorldActors.EMOTE_HAPPY
 
 
@@ -58,19 +60,8 @@ func advance_frame() -> void:
 	_look_for_an_item()
 
 
-## Where the map just left sits in the one now loaded, in cells, off the host's
-## own connection graph. `map_placements` holds every map the graph reaches from
-## this one, so a crossing answers a shift and a warp into an unconnected map
-## answers none.
 func _carry_shift(map: Vector2i) -> Vector2i:
-	if map == _map or _map.x < 0:
-		return Vector2i.ZERO
-	var placement: Dictionary = _world.map_placements().get(
-		"%d:%d" % [_map.x, _map.y], {}
-	)
-	if placement.is_empty():
-		return Trail.NO_CARRY
-	return Vector2i(placement["origin"]) * Gen2Layout.MAP_BLOCK_CELL_WIDTH
+	return Vector2i.ZERO if map == _map or _map.x < 0 else _world.map_shift(_map)
 
 
 func sprites() -> Array:
@@ -136,16 +127,16 @@ func _allowed() -> bool:
 	if _recalled or not _world.party_with_player() or _world.cartridge_follower_out():
 		return false
 	var mode: StringName = _world.movement_mode
-	if mode == Gen2WorldAPI.MOVEMENT_BIKE and not bool(_settings[Options.CYCLING]):
+	if mode == PokeWorldAPI.MOVEMENT_BIKE and not bool(_settings[Options.CYCLING]):
 		return false
-	if mode == Gen2WorldAPI.MOVEMENT_SURF and not bool(_settings[Options.SURFING]):
+	if mode in SWIMMING and not bool(_settings[Options.SURFING]):
 		return false
 	return bool(_member().get("out", false))
 
 
 func _member() -> Dictionary:
 	return Party.member(
-		_world.party_summary(), _world.data, int(_settings[Options.SLOT])
+		_world.party_summary(), _world.party_icon, int(_settings[Options.SLOT])
 	)
 
 

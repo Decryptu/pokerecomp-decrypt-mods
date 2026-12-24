@@ -120,7 +120,7 @@ func _fingerprint(data: GameData) -> String:
 	var starters: Array = catalog.rows(Gen2WorldCatalog.KIND_STARTER)
 	return JSON.stringify({
 		"species": data.species(1),
-		"encounter": _first_grass(data),
+		"encounter": _first_wild(data),
 		"fishing": data.world_fishing_group(1),
 		"treemon": data.treemon_set(1),
 		"starter": starters[0] if not starters.is_empty() else {},
@@ -136,9 +136,6 @@ func _field_of(catalog: Gen2WorldCatalog, kind: StringName, field: String) -> Ar
 	return out
 
 
-func _first_grass(data: GameData) -> Dictionary:
-	for map: Gen2WorldMap in data.world_maps():
-		var row: Dictionary = data.world_encounter(&"grass", map.group, map.number)
-		if not row.is_empty():
-			return row
-	return {}
+func _first_wild(data: GameData) -> Dictionary:
+	var site: Dictionary = data.world_encounter_sites()[0]
+	return data.world_encounter(site["method"], site["group"], site["number"], site["variant"])

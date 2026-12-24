@@ -212,11 +212,11 @@ func _move_guide() -> void:
 	snapshot["enemy_seen_before"] = false
 	_expect(_placements(snapshot).is_empty(), "an unseen opponent reveals nothing")
 	snapshot["enemy_seen_before"] = true
-	snapshot["move_rows_right"] = 17
+	snapshot["move_marks_at"][0] = Vector2i(17, 13)
 	var marks: Array = _placements(snapshot)
 	_expect(marks.size() == 3, "advantage, resistance and immunity are marked")
 	_expect((marks[0] as Dictionary).get("at", Vector2i.ZERO) == Vector2i(17, 13),
-		"the guide uses the host's move-row column")
+		"a mark stands where the host puts it")
 	_switch(&"move_guide", false)
 
 
@@ -312,9 +312,9 @@ func _snapshot() -> Dictionary:
 			{"effectiveness": 20}, {"effectiveness": 5},
 			{"effectiveness": 0}, {"effectiveness": 10},
 		],
-		"move_rows_at": Vector2i(2, 13),
-		"move_rows_step": Vector2i(0, 1),
-		"move_rows_right": 18,
+		"move_marks_at": [
+			Vector2i(18, 13), Vector2i(18, 14), Vector2i(18, 15), Vector2i(18, 16),
+		],
 		"neutral": 10,
 	}
 

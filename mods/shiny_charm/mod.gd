@@ -9,12 +9,13 @@ var _host: Gen2ModHost = null
 
 func register(host: Gen2ModHost, manifest: PokeModManifest) -> void:
 	_host = host
-	host.register_content(Gen2ContentOverlay.KIND_ITEM, manifest.id, Charm.NUMBER, {
+	host.register_content(Gen2ContentOverlay.KIND_ITEM, manifest.id, Charm.number(host), {
 		"name": "SHINY CHARM",
 		"description": Charm.DESCRIPTION,
-		"pocket": Gen2WorldPack.TYPE_KEY_ITEM,
+		"pocket": &"key",
 		"field_menu": Gen2WorldPack.ITEMMENU_NOUSE,
 		"permissions": Gen2WorldPack.CANT_SELECT | Gen2WorldPack.CANT_TOSS,
+		"icon": Charm.STAR_PIECE,
 	})
 	_policy = Policy.new(host)
 	host.register_shiny_rolls(manifest.id, _policy)
@@ -32,6 +33,6 @@ func _on_world_event(event: Dictionary) -> void:
 		return
 	if StringName((request as Dictionary).get("kind", &"")) != &"diploma_requested":
 		return
-	if _host == null or int(_host.inventory().get(Charm.NUMBER, 0)) > 0:
+	if _host == null or Charm.is_held(_host):
 		return
-	_host.request_item_gift(Charm.NUMBER, 1)
+	_host.request_item_gift(Charm.number(_host), 1)

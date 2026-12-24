@@ -3,8 +3,8 @@ extends RefCounted
 const SLOTS: int = 6
 
 
-static func member(summary: Dictionary, data: GameData, slot: int) -> Dictionary:
-	if summary.is_empty() or data == null:
+static func member(summary: Dictionary, icon_of: Callable, slot: int) -> Dictionary:
+	if summary.is_empty():
 		return _in_ball(&"no_party")
 	var species: Array = summary.get("species", [])
 	var index: int = clampi(slot, 1, SLOTS) - 1
@@ -17,7 +17,7 @@ static func member(summary: Dictionary, data: GameData, slot: int) -> Dictionary
 	if index < fainted.size() and bool(fainted[index]):
 		return _in_ball(&"fainted")
 	var number: int = int(species[index])
-	var icon: int = data.mon_menu_icon(number)
+	var icon: int = icon_of.call(index)
 	if icon <= 0:
 		return _in_ball(&"no_icon")
 	var names: Array = summary.get("names", [])

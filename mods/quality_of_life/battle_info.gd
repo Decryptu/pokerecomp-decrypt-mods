@@ -9,7 +9,13 @@ const MARK_IMMUNE: Array[int] = [0x00, 0x42, 0x24, 0x18, 0x18, 0x24, 0x42, 0x00]
 const WEATHER_SUN: Array[int] = [0x24, 0x18, 0x7E, 0xDB, 0xDB, 0x7E, 0x18, 0x24]
 const WEATHER_RAIN: Array[int] = [0x00, 0x38, 0x7C, 0xFE, 0x7C, 0x00, 0x52, 0x24]
 const WEATHER_SAND: Array[int] = [0x00, 0x7C, 0x02, 0x3C, 0x40, 0x3E, 0x00, 0x6A]
-const WEATHER_AT: Vector2i = Vector2i(0, 5)
+const WEATHER_HAIL: Array[int] = [0x10, 0x54, 0x38, 0xEE, 0x38, 0x54, 0x10, 0x00]
+const WEATHER_TILES: Dictionary = {
+	Gen2Weather.RAIN: WEATHER_RAIN,
+	Gen2Weather.SUN: WEATHER_SUN,
+	Gen2Weather.SANDSTORM: WEATHER_SAND,
+	Gen2Weather.HAIL: WEATHER_HAIL,
+}
 
 ## Generation I stages one SPECIAL, which the host mirrors onto both keys.
 const STAGE_ORDERS: Dictionary = {
@@ -18,10 +24,15 @@ const STAGE_ORDERS: Dictionary = {
 		&"attack", &"defense", &"speed", &"sp_attack", &"sp_defense",
 		&"accuracy", &"evasion",
 	],
+	RomRegistry.GEN3: [
+		&"attack", &"defense", &"sp_attack", &"sp_defense", &"speed",
+		&"accuracy", &"evasion",
+	],
 }
 const STAGE_LABELS: Dictionary = {
 	RomRegistry.GEN1: {&"sp_attack": "SPC"},
 	RomRegistry.GEN2: {&"sp_attack": "SP.A", &"sp_defense": "SP.D"},
+	RomRegistry.GEN3: {&"sp_attack": "SPA", &"sp_defense": "SPD", &"speed": "SPE"},
 }
 const SHARED_LABELS: Dictionary = {
 	&"attack": "ATK",
@@ -30,9 +41,13 @@ const SHARED_LABELS: Dictionary = {
 	&"accuracy": "ACC",
 	&"evasion": "EVA",
 }
-const ENEMY_STAGES_AT: Vector2i = Vector2i(13, 0)
-const PLAYER_STAGES_AT: Vector2i = Vector2i(1, 13)
-const LAST_ROW: int = 17
+## Cells no cartridge draws on while the battle menu is open.
+const GB_PLACES: Dictionary = {
+	"enemy": Vector2i(13, 0), "player": Vector2i(1, 13), "last": 17, "weather": Vector2i(0, 5),
+}
+const GBA_PLACES: Dictionary = {
+	"enemy": Vector2i(26, 0), "player": Vector2i(0, 7), "last": 13, "weather": Vector2i(0, 0),
+}
 
 var _host: Gen2ModHost
 
@@ -59,9 +74,7 @@ func _effectiveness(snapshot: Dictionary) -> Array:
 		return out
 	var rows: Array = snapshot.get("move_rows", []) as Array
 	var neutral: int = int(snapshot.get("neutral", 10))
-	var rows_at: Vector2i = snapshot.get("move_rows_at", Vector2i.ZERO) as Vector2i
-	var step: Vector2i = snapshot.get("move_rows_step", Vector2i(0, 1)) as Vector2i
-	var right: int = int(snapshot.get("move_rows_right", 18))
+	var marks_at: Array = snapshot["move_marks_at"]
 	for index: int in rows.size():
 		var against: int = int((rows[index] as Dictionary).get("effectiveness", neutral))
 		if against == neutral:
@@ -69,8 +82,7 @@ func _effectiveness(snapshot: Dictionary) -> Array:
 		var mark: Array[int] = MARK_IMMUNE if against == 0 else (
 			MARK_SUPER if against > neutral else MARK_RESISTED
 		)
-		var at: Vector2i = rows_at + step * index
-		out.append({"tile": mark, "at": Vector2i(right, at.y)})
+		out.append({"tile": mark, "at": marks_at[index]})
 	return out
 
 
@@ -80,23 +92,30 @@ func _stages(snapshot: Dictionary) -> Array:
 		return []
 	var out: Array = []
 	var generation: int = int(snapshot.get("generation", RomRegistry.GEN2))
+	var places: Dictionary = _places(snapshot)
 	if bool(snapshot.get("enemy_hud_visible", false)):
 		out.append_array(_stage_side(
-			snapshot.get("enemy_stages", {}) as Dictionary, generation, ENEMY_STAGES_AT, true
+			snapshot.get("enemy_stages", {}) as Dictionary, generation, places["enemy"], places["last"], true
 		))
 	if bool(snapshot.get("player_hud_visible", false)):
 		out.append_array(_stage_side(
-			snapshot.get("player_stages", {}) as Dictionary, generation, PLAYER_STAGES_AT, false
+			snapshot.get("player_stages", {}) as Dictionary, generation, places["player"], places["last"], generation == RomRegistry.GEN3
 		))
 	return out
 
 
-func _stage_side(stages: Dictionary, generation: int, start: Vector2i, field: bool) -> Array:
+static func _places(snapshot: Dictionary) -> Dictionary:
+	return GBA_PLACES if int(snapshot.get("generation", 0)) == RomRegistry.GEN3 else GB_PLACES
+
+
+func _stage_side(
+	stages: Dictionary, generation: int, start: Vector2i, last: int, field: bool
+) -> Array:
 	var out: Array = []
 	var at: Vector2i = start
 	var labels: Dictionary = STAGE_LABELS[generation]
 	for key: StringName in STAGE_ORDERS[generation]:
-		if at.y > LAST_ROW:
+		if at.y > last:
 			break
 		var stage: int = int(stages.get(key, stages.get(String(key), 0)))
 		if stage == 0:
@@ -115,14 +134,7 @@ func _stage_side(stages: Dictionary, generation: int, start: Vector2i, field: bo
 func _weather(snapshot: Dictionary) -> Array:
 	if not bool(snapshot.get("hud_visible", false)):
 		return []
-	var tile: Array[int] = []
-	match int(snapshot.get("weather", 0)):
-		Gen2Weather.RAIN:
-			tile = WEATHER_RAIN
-		Gen2Weather.SUN:
-			tile = WEATHER_SUN
-		Gen2Weather.SANDSTORM:
-			tile = WEATHER_SAND
-	if tile.is_empty():
+	var weather: int = int(snapshot.get("weather", 0))
+	if not WEATHER_TILES.has(weather):
 		return []
-	return [{"tile": tile, "at": WEATHER_AT, "field": true}]
+	return [{"tile": WEATHER_TILES[weather], "at": _places(snapshot)["weather"], "field": true}]

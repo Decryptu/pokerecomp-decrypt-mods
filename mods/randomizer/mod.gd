@@ -122,7 +122,8 @@ func _patch_numbered(kind: StringName, entry: Dictionary, fields: Dictionary) ->
 
 func _patch_encounter(_kind: StringName, entry: Dictionary, fields: Dictionary) -> void:
 	_host.patch_encounter(
-		_id, StringName(entry["method"]), int(entry["group"]), int(entry["number"]), fields
+		_id, StringName(entry["method"]), int(entry["group"]), int(entry["number"]), fields,
+		int(entry["variant"])
 	)
 
 

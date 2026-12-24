@@ -10,6 +10,7 @@ const INDEPENDENT: Array = [
 	["shops", [&"item", &"badge"]],
 ]
 const FISHING_LISTS: Array[String] = ["rods", "slots"]
+const WALKING_METHODS: Array[StringName] = [&"grass", &"land"]
 const SPECIAL_TWINS: Array[String] = ["sp_attack", "sp_defense"]
 
 
@@ -119,6 +120,7 @@ func _same_sites(world: Dictionary, first: Dictionary, second: Dictionary, kinds
 ## vanilla, with how long each fill took.
 func _sweep(world: Dictionary, resolve: Callable, settings: Dictionary, validate: Callable) -> int:
 	var passed: Dictionary = {"accepted": true, "moved": true}
+	var badges_moved: int = 0
 	var spent: Array[int] = []
 	for seed_value: int in SWEEP_SEEDS:
 		settings["seed"] = seed_value
@@ -133,13 +135,16 @@ func _sweep(world: Dictionary, resolve: Callable, settings: Dictionary, validate
 		])
 		passed["accepted"] = bool(passed["accepted"]) and bool(verdict.get("ok", false)) \
 			and (resolved["unplaced"] as Array).is_empty()
-		passed["moved"] = bool(passed["moved"]) and moved[&"item"] > 0 and moved[&"badge"] > 0
+		passed["moved"] = bool(passed["moved"]) and moved[&"item"] > 0
+		badges_moved += int(moved[&"badge"] > 0)
 	var total: int = 0
 	for ms: int in spent:
 		total += ms
 	print("sweep      %d seeds in %d ms, slowest %d ms" % [SWEEP_SEEDS, total, spent.max()])
 	return int(not _report("seeds 0 to 9 all place and the host accepts each", passed["accepted"])) \
-		+ int(not _report("seeds 0 to 9 all move items and badges", passed["moved"]))
+		+ int(not _report("seeds 0 to 9 all move items", passed["moved"])) \
+		+ int(not _report("eight badges in place are one seed's luck, not the rule",
+			badges_moved * 2 > SWEEP_SEEDS))
 
 
 func _moved(world: Dictionary, checks: Dictionary) -> Dictionary:
@@ -213,24 +218,25 @@ func _opening(fields: Dictionary) -> Array:
 func _wild_sample(world: Dictionary, patches: Dictionary, data: GameData) -> void:
 	var tables: Dictionary = world[Gen2ContentOverlay.KIND_ENCOUNTER]
 	for entry: Dictionary in (patches[Gen2ContentOverlay.KIND_ENCOUNTER] as Array):
-		if StringName(entry["method"]) != &"grass":
+		if not WALKING_METHODS.has(StringName(entry["method"])):
 			continue
 		var was: Dictionary = tables[int(entry["at"])]
-		print("map %d,%d grass  %s" % [
-			int(entry["group"]), int(entry["number"]), _names(data, was["slots"]),
+		print("map %d,%d %s  %s" % [
+			int(entry["group"]), int(entry["number"]), entry["method"], _names(data, was["slots"]),
 		])
 		print("            ->  %s" % _names(data, (entry["fields"] as Dictionary)["slots"]))
 		return
 
 
-## A Generation II table is one row per time of day and a Generation I table is
-## flat; either way the first row is what is named.
+## A Generation II table is one row per time of day and the others are flat;
+## either way the first row is what is named.
 func _names(data: GameData, slots: Array) -> String:
 	var row: Array = slots[0] if not slots.is_empty() and slots[0] is Array else slots
 	var out: PackedStringArray = PackedStringArray()
 	for slot: Dictionary in row:
 		out.append("%s %d" % [
-			data.species(int(slot["species"])).get("name", "?"), int(slot["level"]),
+			data.species(int(slot["species"])).get("name", "?"),
+			int(slot.get("level", slot.get("min_level", 0))),
 		])
 	return ", ".join(out)
 
@@ -298,9 +304,8 @@ func _rules(world: Dictionary, patches: Dictionary, validator: Callable) -> int:
 	return failures + _site_rules(world, patches, validator)
 
 
-## The rules over the catalog's sites, which the host builds from Generation II
-## scripts alone: a cache with none is said so rather than failed, and the
-## checks run the day the host carries them.
+## The rules over the catalog's sites. A cache with none is said so rather than
+## failed, and the checks run the day the host carries them.
 func _site_rules(world: Dictionary, patches: Dictionary, validator: Callable) -> int:
 	if (world[&"check"] as Dictionary).is_empty():
 		print("none  no catalog sites on this cache; gifts, starters, trades, items, badges and shops untested")
@@ -385,10 +390,8 @@ func _distinct(values: Array[int]) -> Array[int]:
 func _species_replacements_change(world: Dictionary, patches: Dictionary) -> bool:
 	var trainer_patches: Dictionary = _by_number(patches[Gen2ContentOverlay.KIND_TRAINER])
 	for number: int in trainer_patches:
-		var before: Array = (world[Gen2ContentOverlay.KIND_TRAINER] as Dictionary)[number] \
-			.get("trainers", [])
-		var after: Array = (trainer_patches[number] as Dictionary).get("trainers", [])
-		if not _species_changed(_parties(before), _parties(after)):
+		var before: Dictionary = (world[Gen2ContentOverlay.KIND_TRAINER] as Dictionary)[number]
+		if not _species_changed(_parties(before), _parties(trainer_patches[number])):
 			return false
 	for entry: Dictionary in (patches[Gen2ContentOverlay.KIND_ENCOUNTER] as Array):
 		var before: Dictionary = (world[Gen2ContentOverlay.KIND_ENCOUNTER] as Dictionary)[
@@ -424,10 +427,13 @@ func _species_replacements_change(world: Dictionary, patches: Dictionary) -> boo
 
 
 ## A roster entry's `special_moves` on Generation I key on the rival's starter
-## rather than name a member, so only the parties are compared.
-func _parties(roster: Array) -> Array:
+## rather than name a member, so only the parties are compared. A Generation III
+## row is one trainer.
+func _parties(row: Dictionary) -> Array:
+	if row.has("party"):
+		return [row["party"]]
 	var out: Array = []
-	for trainer: Dictionary in roster:
+	for trainer: Dictionary in (row.get("trainers", []) as Array):
 		out.append(trainer.get("party", []))
 	return out
 

@@ -2,7 +2,7 @@
   "id": "shiny_charm",
   "name": "Shiny Charm",
   "version": "0.2.1",
-  "api_version": 34,
+  "api_version": 61,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -10,7 +10,12 @@
     "yellow",
     "gold",
     "silver",
-    "crystal"
+    "crystal",
+    "ruby",
+    "sapphire",
+    "emerald",
+    "firered",
+    "leafgreen"
   ],
-  "description": "Complete the Pokedex, get your diploma from the GAME designer in Celadon, and he hands you a Shiny Charm. While it is in your bag, wild Pokemon are three times more likely to be shiny."
+  "description": "Complete the Pokedex, get your diploma from the GAME designer in Celadon or Lilycove, and he hands you a Shiny Charm. While it is in your bag, wild Pokemon are three times more likely to be shiny."
 }

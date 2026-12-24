@@ -1,9 +1,10 @@
 # Hidden Stats
 
 One more page on a Pokemon's stats screen, showing the two numbers the first
-two generations keep and never display: the DVs it was born with, and the stat
-experience it has trained. The fourth page on Gold, Silver and Crystal; the
-third on Red, Blue and Yellow.
+three generations keep and never display: the DVs it was born with, and the stat
+experience it has trained, which Generation III calls IVs and EVs. The third page
+on Red, Blue and Yellow, the fourth on Gold, Silver and Crystal, and the last of
+the summary on Ruby, Sapphire, Emerald, FireRed and LeafGreen.
 
 ## The page
 
@@ -37,9 +38,29 @@ the cartridge's square root table stops at 255.
 Eggs have no pages. `EggStatsScreen` replaces the whole screen rather than the
 lower half, so the page is not offered there.
 
+## On Generation III
+
+**IVs AND EVs** comes after the summary's own pages, reached with RIGHT, in a
+window beside the Pokemon.
+
+```
+          IV    EV
+HP        24   252
+ATTACK    11     4
+DEFENSE    8     0
+SP. ATK   30     6
+SP. DEF   17   252
+SPEED     29     0
+TOTAL          514
+```
+
+Six rows, because this generation keeps six of each: HP has an IV of its own and
+SPECIAL is two stats. An IV runs 0 to 31 and an EV 0 to 255, and the game stops
+adding EVs at 510 in all, which is what the last row is for.
+
 ## What it needs
 
-A stats screen that turns to a registered page on every cartridge. The mod
-draws nothing: it returns strings and where they go, and the host writes them
-with the screen's own font and divider. It writes nothing to the save or the
-world.
+A stats screen that turns to a registered page on every cartridge and says how
+much room the page has, which is `api_version` 61. The mod draws nothing: it
+returns strings and where they go, and the host writes them with the screen's own
+font and divider. It writes nothing to the save or the world.

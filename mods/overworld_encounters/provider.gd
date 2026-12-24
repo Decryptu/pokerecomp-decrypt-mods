@@ -75,7 +75,7 @@ func advance_frame() -> void:
 	var amount: float = _glow_amount()
 	for entry: Dictionary in _entries:
 		entry["pulse"] = pulse
-		if Plan.is_excellent(int(entry.get("dvs", 0))):
+		if Plan.is_excellent(_context, entry):
 			entry["glow"] = {"color": GLOW_COLOR, "amount": amount}
 	_retire()
 	_refill()
@@ -98,7 +98,7 @@ func battle_finished(id: StringName, _result: Dictionary) -> void:
 
 
 func _stamp_despawn(entry: Dictionary) -> void:
-	if Plan.is_shiny(int(entry.get("dvs", 0))):
+	if PokeWildIdentity.is_shiny(_context, entry):
 		entry.erase(DESPAWN_AT)
 		return
 	entry[DESPAWN_AT] = _frame + DESPAWN_MIN_FRAMES + _refresh.below(

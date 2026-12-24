@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Advance := preload("advance.gd")
+
 ## Every achievement, and the one question each asks of a run. A row is Johto's;
 ## `kanto` is the same achievement on Red, Blue and Yellow: absent, it is not
 ## there, and otherwise the fields that differ.
@@ -19,6 +21,9 @@ const RULE_BADGE_SET: StringName = &"badge_set"
 const RULE_CHAMPION: StringName = &"champion"
 const RULE_RED: StringName = &"red"
 const RULE_CAUGHT: StringName = &"caught"
+const RULE_REGIONAL: StringName = &"regional"
+const RULE_NATIONAL: StringName = &"national"
+const RULE_SYMBOLS: StringName = &"symbols"
 const RULE_UNOWN: StringName = &"unown"
 const RULE_PARTY: StringName = &"party"
 const RULE_LEVEL: StringName = &"level"
@@ -26,6 +31,25 @@ const RULE_SHINY: StringName = &"shiny"
 const RULE_MONEY: StringName = &"money"
 const RULE_COINS: StringName = &"coins"
 const RULE_HOURS: StringName = &"hours"
+
+## The progress field a rule reads: one that is true, or one that reaches `at`.
+const FLAGS: Dictionary = {
+	RULE_CHAMPION: &"hall_of_fame",
+	RULE_RED: &"beat_red",
+	RULE_NATIONAL: &"national_dex",
+}
+const COUNTS: Dictionary = {
+	RULE_CAUGHT: &"caught_count",
+	RULE_REGIONAL: &"regional_caught_count",
+	RULE_SYMBOLS: &"frontier_symbols",
+	RULE_UNOWN: &"unown_caught",
+	RULE_PARTY: &"party_count",
+	RULE_LEVEL: &"highest_level",
+	RULE_SHINY: &"shiny_count",
+	RULE_MONEY: &"money",
+	RULE_COINS: &"coins",
+	RULE_HOURS: &"play_hours",
+}
 
 const SOUND_BADGE: StringName = &"get_badge"
 const SOUND_KEY_ITEM: StringName = &"key_item"
@@ -238,35 +262,18 @@ const ROWS: Array[Dictionary] = [
 
 static func holds(row: Dictionary, progress: Dictionary) -> bool:
 	var at: int = int(row.get("at", 0))
-	match StringName(row.get("rule", &"")):
-		RULE_BADGE:
-			return (int(progress.get(&"badges", 0)) & (1 << at)) != 0
-		RULE_BADGE_SET:
-			return (int(progress.get(&"badges", 0)) & at) == at
-		RULE_CHAMPION:
-			return bool(progress.get(&"hall_of_fame", false))
-		RULE_RED:
-			return bool(progress.get(&"beat_red", false))
-		RULE_CAUGHT:
-			return int(progress.get(&"caught_count", 0)) >= at
-		RULE_UNOWN:
-			return int(progress.get(&"unown_caught", 0)) >= at
-		RULE_PARTY:
-			return int(progress.get(&"party_count", 0)) >= at
-		RULE_LEVEL:
-			return int(progress.get(&"highest_level", 0)) >= at
-		RULE_SHINY:
-			return int(progress.get(&"shiny_count", 0)) >= at
-		RULE_MONEY:
-			return int(progress.get(&"money", 0)) >= at
-		RULE_COINS:
-			return int(progress.get(&"coins", 0)) >= at
-		RULE_HOURS:
-			return int(progress.get(&"play_hours", 0)) >= at
-	return false
+	var rule: StringName = StringName(row.get("rule", &""))
+	if FLAGS.has(rule):
+		return bool(progress.get(FLAGS[rule], false))
+	if COUNTS.has(rule):
+		return int(progress.get(COUNTS[rule], 0)) >= at
+	var asked: int = 1 << at if rule == RULE_BADGE else at
+	return (int(progress.get(&"badges", 0)) & asked) == asked
 
 
-static func rows(generation: int) -> Array[Dictionary]:
+static func rows(generation: int, game: StringName) -> Array[Dictionary]:
+	if generation == RomRegistry.GEN3:
+		return Advance.rows(ROWS, game)
 	var out: Array[Dictionary] = []
 	for row: Dictionary in ROWS:
 		var built: Dictionary = _on(row, generation)

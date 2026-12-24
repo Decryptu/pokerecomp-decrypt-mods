@@ -2,7 +2,7 @@
 
 One of your Pokemon out of its ball, walking one cell behind you. It is drawn
 with the cartridge's own party icon for its species, so the mod ships no art. It
-runs on all six cartridges.
+runs on all eleven cartridges.
 
 ## How it moves
 
@@ -35,7 +35,8 @@ to and is not seen by trainers.
 ## Petting it
 
 Turn to face it and press A. It looks back, shows the cartridge's own heart for a
-second and plays its cry. Red and Blue have no heart bubble, so it smiles there.
+second and plays its cry. Red and Blue have no heart bubble, so it smiles there, and
+Generation III shows the heart of its own emotes.
 
 The turn is the cartridge's own behaviour: the first press in a direction only
 turns you, so you end up facing each other. That branch is on the input path
@@ -78,7 +79,7 @@ all from one registration in `options.gd`.
 | --- | --- | --- |
 | WHO | LEAD, 2 to 6 | Which party slot walks |
 | ON BIKE | OFF, ON | Whether it stays out while cycling |
-| ON WATER | OFF, ON | Whether it stays out while surfing |
+| ON WATER | OFF, ON | Whether it stays out while surfing or diving |
 | FINDS ITEMS | OFF, ON | Whether it picks up hidden items |
 | FOLLOWER | RECALL | Puts it away; the next press calls it back |
 
@@ -112,9 +113,9 @@ ends, standing where it was rather than under you.
 
 A host that drives a registered actor, offers a row in the party submenu, answers
 where the party is and which hidden items a map holds, and takes a cell to pick
-one up. On Red, Blue and Yellow that is `api_version` 34, the first host whose
-Generation I party menu offers a registered row, whose hidden items answer there
-and which says when Yellow's own PIKACHU is out.
+one up, on every cartridge. That is `api_version` 61, the first host that answers all
+of it through one `PokeWorldAPI`, which also says how far a map's cells moved when
+you crossed into it and which icon stands for a party slot.
 
 ## How it is drawn
 

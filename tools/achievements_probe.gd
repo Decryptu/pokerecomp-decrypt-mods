@@ -7,10 +7,71 @@ const MOD_ROOT: String = "user://mods/achievements"
 
 const EXTRA_ROWS: int = 1
 
+const EDGES: Array = [
+	[&"champion", {&"hall_of_fame": true}, {&"hall_of_fame": false}],
+	[&"first_catch", {&"caught_count": 1}, {&"caught_count": 0}],
+	[&"hundred_caught", {&"caught_count": 100}, {&"caught_count": 99}],
+	[&"full_party", {&"party_count": 6}, {&"party_count": 5}],
+	[&"level_100", {&"highest_level": 100}, {&"highest_level": 99}],
+	[&"shiny", {&"shiny_count": 1}, {&"shiny_count": 0}],
+	[&"rich", {&"money": 100000}, {&"money": 99999}],
+	[&"high_roller", {&"coins": 1000}, {&"coins": 999}],
+	[&"one_day", {&"play_hours": 24}, {&"play_hours": 23}],
+]
+const JOHTO_EDGES: Array = [
+	[&"earth_badge", {&"badges": 0x8000}, {&"badges": 0x7FFF}],
+	[&"zephyr_badge", {&"badges": 0x0001}, {&"badges": 0x0002}],
+	[&"johto_cleared", {&"badges": 0x00FF}, {&"badges": 0x00FE}],
+	[&"kanto_cleared", {&"badges": 0xFFFF}, {&"badges": 0xFF00}],
+	[&"mt_silver", {&"beat_red": true}, {&"beat_red": false}],
+	[&"pokedex", {&"caught_count": 251}, {&"caught_count": 250}],
+	[&"unown", {&"unown_caught": 26}, {&"unown_caught": 25}],
+]
+const KANTO_EDGES: Array = [
+	[&"earth_badge", {&"badges": 0x8000}, {&"badges": 0x7FFF}],
+	[&"boulder_badge", {&"badges": 0x0100}, {&"badges": 0x0200}],
+	[&"kanto_cleared", {&"badges": 0xFF00}, {&"badges": 0xFE00}],
+	[&"pokedex", {&"caught_count": 150}, {&"caught_count": 149}],
+]
+const ADVANCE_EDGES: Array = [
+	[&"region_cleared", {&"badges": 0xFF}, {&"badges": 0x7F}],
+	[&"national_dex", {&"national_dex": true}, {&"national_dex": false}],
+	[&"pokedex", {&"caught_count": 386}, {&"caught_count": 385}],
+]
+const HOENN_EDGES: Array = [
+	[&"stone_badge", {&"badges": 0x01}, {&"badges": 0x02}],
+	[&"rain_badge", {&"badges": 0x80}, {&"badges": 0x7F}],
+	[&"regional_dex", {&"regional_caught_count": 200}, {&"regional_caught_count": 199}],
+]
+const FRLG_EDGES: Array = [
+	[&"boulderbadge", {&"badges": 0x01}, {&"badges": 0x02}],
+	[&"earthbadge", {&"badges": 0x80}, {&"badges": 0x7F}],
+	[&"regional_dex", {&"regional_caught_count": 150}, {&"regional_caught_count": 149}],
+]
+const FRONTIER_EDGES: Array = [
+	[&"silver_symbols", {&"frontier_symbols": 7}, {&"frontier_symbols": 6}],
+	[&"gold_symbols", {&"frontier_symbols": 14}, {&"frontier_symbols": 13}],
+]
+## A region's badge positions, a mask that finishes it, one badge, and its edges.
+static var REGIONS: Dictionary = {
+	"johto": {"badges": range(16), "all": 0xFFFF, "one": 0x0001, "edges": JOHTO_EDGES},
+	"kanto": {"badges": range(8, 16), "all": 0xFF00, "one": 0x0100, "edges": KANTO_EDGES},
+	"hoenn": {
+		"badges": range(8), "all": 0xFF, "one": 0x01, "edges": ADVANCE_EDGES + HOENN_EDGES,
+	},
+	"emerald": {
+		"badges": range(8), "all": 0xFF, "one": 0x01,
+		"edges": ADVANCE_EDGES + HOENN_EDGES + FRONTIER_EDGES,
+	},
+	"frlg": {
+		"badges": range(8), "all": 0xFF, "one": 0x01, "edges": ADVANCE_EDGES + FRLG_EDGES,
+	},
+}
+
 var _catalogue: GDScript = null
 var _ledger: GDScript = null
 var _rows: Array[Dictionary] = []
-var _kanto: bool = false
+var _region: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -31,8 +92,8 @@ func _initialize() -> void:
 
 	var host: Gen2ModHost = Gen2ModHost.instance()
 	var ok: bool = Staging.mod_loaded(host, data, MOD_ID)
-	_kanto = host.generation() == RomRegistry.GEN1
-	_rows = _catalogue.rows(host.generation())
+	_region = REGIONS[_region_of(host)]
+	_rows = _catalogue.rows(host.generation(), host.target_game())
 	ok = _registered(host) and ok
 	ok = _table(data) and ok
 	ok = _announceable(host, data) and ok
@@ -85,8 +146,7 @@ func _table(data: GameData) -> bool:
 		_rows.size(), badges.size(), Gen2MapNameSignPage.NOTICE_COLUMNS,
 	])
 	badges.sort()
-	var expected_badges: Array = range(8, 16) if _kanto else range(16)
-	if badges != expected_badges:
+	if badges != _region["badges"]:
 		print("the badge positions are incomplete or misplaced")
 		ok = false
 	return ok
@@ -104,7 +164,10 @@ func _fits(id: StringName, field: String, text: String, cells: int) -> bool:
 
 
 func _art(data: GameData, id: StringName, icon: Dictionary) -> bool:
-	if Gen2MapNameSignPage.render_notice_icon(data, icon) == null:
+	var drawn: Image = Gen3ModNotice.icon_image(data, icon) \
+		if data.generation == RomRegistry.GEN3 \
+		else Gen2MapNameSignPage.render_notice_icon(data, icon)
+	if drawn == null:
 		print("%s names art this cartridge does not carry: %s" % [id, str(icon)])
 		return false
 	return true
@@ -138,36 +201,18 @@ func _announceable(host: Gen2ModHost, _data: GameData) -> bool:
 	return ok
 
 
-const EDGES: Array = [
-	[&"earth_badge", {&"badges": 0x8000}, {&"badges": 0x7FFF}],
-	[&"champion", {&"hall_of_fame": true}, {&"hall_of_fame": false}],
-	[&"first_catch", {&"caught_count": 1}, {&"caught_count": 0}],
-	[&"hundred_caught", {&"caught_count": 100}, {&"caught_count": 99}],
-	[&"full_party", {&"party_count": 6}, {&"party_count": 5}],
-	[&"level_100", {&"highest_level": 100}, {&"highest_level": 99}],
-	[&"shiny", {&"shiny_count": 1}, {&"shiny_count": 0}],
-	[&"rich", {&"money": 100000}, {&"money": 99999}],
-	[&"high_roller", {&"coins": 1000}, {&"coins": 999}],
-	[&"one_day", {&"play_hours": 24}, {&"play_hours": 23}],
-]
-const JOHTO_EDGES: Array = [
-	[&"zephyr_badge", {&"badges": 0x0001}, {&"badges": 0x0002}],
-	[&"johto_cleared", {&"badges": 0x00FF}, {&"badges": 0x00FE}],
-	[&"kanto_cleared", {&"badges": 0xFFFF}, {&"badges": 0xFF00}],
-	[&"mt_silver", {&"beat_red": true}, {&"beat_red": false}],
-	[&"pokedex", {&"caught_count": 251}, {&"caught_count": 250}],
-	[&"unown", {&"unown_caught": 26}, {&"unown_caught": 25}],
-]
-const KANTO_EDGES: Array = [
-	[&"boulder_badge", {&"badges": 0x0100}, {&"badges": 0x0200}],
-	[&"kanto_cleared", {&"badges": 0xFF00}, {&"badges": 0xFE00}],
-	[&"pokedex", {&"caught_count": 150}, {&"caught_count": 149}],
-]
+static func _region_of(host: Gen2ModHost) -> String:
+	if host.generation() != RomRegistry.GEN3:
+		return "kanto" if host.generation() == RomRegistry.GEN1 else "johto"
+	match host.target_game():
+		RomRegistry.EMERALD: return "emerald"
+		RomRegistry.FIRERED, RomRegistry.LEAFGREEN: return "frlg"
+	return "hoenn"
 
 
 func _edges() -> bool:
 	var ok: bool = true
-	var cases: Array = EDGES + (KANTO_EDGES if _kanto else JOHTO_EDGES)
+	var cases: Array = EDGES + (_region["edges"] as Array)
 	if cases.size() != _rows.size() - _rows_of(_catalogue.RULE_BADGE).size() + 2:
 		print("%d edge cases for %d rows" % [cases.size(), _rows.size()])
 		ok = false
@@ -202,7 +247,7 @@ func _rows_of(rule: StringName) -> Array[Dictionary]:
 
 func _once() -> bool:
 	var ok: bool = true
-	var masks := Vector2i(0xFF00, 0x0100) if _kanto else Vector2i(0xFFFF, 0x0001)
+	var masks := Vector2i(int(_region["all"]), int(_region["one"]))
 	var played: Dictionary = {
 		&"badges": masks.x, &"hall_of_fame": true, &"caught_count": 100,
 		&"party_count": 6, &"highest_level": 100,

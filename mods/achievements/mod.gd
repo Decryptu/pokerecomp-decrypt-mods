@@ -21,7 +21,7 @@ func register(host: Gen2ModHost, manifest: PokeModManifest) -> void:
 	_host = host
 	_manifest = manifest
 	_id = manifest.id
-	_catalogue = Catalogue.rows(host.generation())
+	_catalogue = Catalogue.rows(host.generation(), host.target_game())
 	_ledger = Ledger.new(_catalogue)
 	Options.register(host, manifest.id)
 	host.register_page(manifest.id, {"title": PAGE_TITLE, "rows": _rows})
