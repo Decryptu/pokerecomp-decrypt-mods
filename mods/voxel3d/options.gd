@@ -18,6 +18,12 @@ const WHEEL_VALUES: Array = [1, -1]
 
 const CAMERA_VALUES: Array = [14.0, 24.0, 50.0, 74.0]
 
+## Generation 3's maps are meshed whole, and the engine draws its battlers where
+## the hardware does, so its battle is seen from one place.
+const NOT_ON_GBA: Array[StringName] = [
+	DISTANCE, Steering.SWING_LEFT, Steering.SWING_RIGHT,
+]
+
 const REGISTERED: Array[Dictionary] = [
 	{
 		"key": DISTANCE, "label": "DISTANCE",
@@ -43,7 +49,7 @@ const REGISTERED: Array[Dictionary] = [
 
 
 static func register(host: Gen2ModHost, id: StringName) -> void:
-	for option: Dictionary in REGISTERED:
+	for option: Dictionary in _offered(REGISTERED, host):
 		var row: Dictionary = option
 		if row["key"] == SCALE:
 			row = option.duplicate()
@@ -51,11 +57,17 @@ static func register(host: Gen2ModHost, id: StringName) -> void:
 		host.register_option(id, row)
 	if not host.has_method("register_action"):
 		return
-	for action: Dictionary in Steering.ACTIONS:
+	for action: Dictionary in _offered(Steering.ACTIONS, host):
 		host.register_action(id, action)
 	host.register_option(id, {
 		"key": RECENTRE, "label": "CAMERA", "kind": &"button", "press_label": "RECENTRE",
 	})
+
+
+static func _offered(rows: Array[Dictionary], host: Gen2ModHost) -> Array[Dictionary]:
+	if host.generation() != RomRegistry.GEN3:
+		return rows
+	return rows.filter(func(row: Dictionary) -> bool: return row["key"] not in NOT_ON_GBA)
 
 
 static func default_scale() -> int:

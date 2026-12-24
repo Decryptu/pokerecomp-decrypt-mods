@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Shaders: GDScript = preload("shaders.gd")
 const AtlasScript: GDScript = preload("../shape/atlas.gd")
 const FarFoliageScript: GDScript = preload("far_foliage.gd")
 const FarHousesScript: GDScript = preload("far_houses.gd")
@@ -84,7 +85,6 @@ void fragment() {
 }
 """
 
-static var _shader: Shader = null
 
 var root: Node3D = null
 
@@ -114,9 +114,6 @@ var _flood := Color(0.0, 0.0, 0.0, 0.0)
 func _init() -> void:
 	root = Node3D.new()
 	root.name = "FarField"
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CODE
 	_quad = PlaneMesh.new()
 	_quad.orientation = PlaneMesh.FACE_Y
 	_fill = _instance()
@@ -295,7 +292,7 @@ func _instance() -> MeshInstance3D:
 	node.mesh = _quad
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
-	material.shader = _shader
+	material.shader = Shaders.of(CODE)
 	node.material_override = material
 	node.visible = false
 	return node

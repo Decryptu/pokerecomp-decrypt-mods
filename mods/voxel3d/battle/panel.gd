@@ -3,6 +3,8 @@ extends RefCounted
 ## The frost behind a panel, which is the second pass over the finished
 ## picture.
 
+const Shaders: GDScript = preload("../world/shaders.gd")
+
 const BLUR_RADIUS: float = 2.5
 
 const CODE: String = """
@@ -31,10 +33,7 @@ var material: ShaderMaterial = null
 
 
 func _init() -> void:
-	var shader := Shader.new()
-	shader.code = CODE
-	material = ShaderMaterial.new()
-	material.shader = shader
+	material = Shaders.material(CODE)
 	set_scale(1)
 
 

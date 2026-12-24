@@ -41,12 +41,10 @@ mods/voxel3d/shape/mesher.gd:_stair_corner_riser
 mods/voxel3d/shape/mesher.gd:_stem_post
 mods/voxel3d/shape/mesher.gd:_surface_beside
 mods/voxel3d/shape/mesher.gd:_tuft_box
-mods/voxel3d/shape/mesher.gd:_tufts
 mods/voxel3d/shape/mesher.gd:begin_emit
 mods/voxel3d/shape/mesher.gd:emit_step
 mods/voxel3d/shape/mesher.gd:far_card_for
 mods/voxel3d/shape/model.gd:_bands
-mods/voxel3d/shape/model.gd:_tones
 mods/voxel3d/shape/model.gd:_wraps
 mods/voxel3d/shape/model.gd:impostor
 mods/voxel3d/world/far_field.gd:advance

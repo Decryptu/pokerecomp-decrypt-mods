@@ -99,6 +99,7 @@ func _init() -> void:
 	_pass_viewport.transparent_bg = false
 	_pass_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	container.add_child(_pass_viewport)
+	container.visibility_changed.connect(_rest)
 
 	_pass_screen = TextureRect.new()
 	_pass_screen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -140,17 +141,32 @@ func _init() -> void:
 	viewport.add_child(_motes_node)
 
 	_build_layers()
-	_warm = _warmed()
+	_warm = Warm3D.new(camera, [_material, _water_shader.material, _wind.grass])
 	set_time_of_day(_time_of_day)
 
 
-func _warmed() -> RefCounted:
-	var blank := Image.create(1, 1, false, Image.FORMAT_RGBA8)
-	blank.fill(Color.WHITE)
-	return Warm3D.new(
-		camera, [_material, _water_shader.material, _wind.grass],
-		[_wind.foliage, _wind.sprite_material(ImageTexture.create_from_image(blank))]
-	)
+## A stage no one sees draws nothing: its viewports would go on by themselves.
+func _rest() -> void:
+	var mode: int = SubViewport.UPDATE_ALWAYS if container.is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+	for each: SubViewport in [_pass_viewport, viewport]:
+		each.render_target_update_mode = mode
+
+
+## Readies a view whose trees are tufts and cards.
+func warm_tufts() -> void:
+	_warm.add_crowd([_wind.foliage, _wind.sprite_material(_blank())])
+
+
+## Readies one whose trees are crowns and cards, and whose border is laid many
+## times over.
+func warm_crowns() -> void:
+	_warm.add_crowd([_material, _water_shader.material, _wind.sprite_material(_blank()), _wind.crown_material(_blank())])
+
+
+static func _blank() -> Texture2D:
+	var out := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+	out.fill(Color.WHITE)
+	return ImageTexture.create_from_image(out)
 
 
 func _build_environment() -> void:
@@ -318,6 +334,29 @@ func set_eye_for_depth_of_field(eye: Vector3, focus: Vector3) -> void:
 
 func foliage_material(cutout: Texture2D) -> ShaderMaterial:
 	return _wind.sprite_material(cutout) if cutout != null else _wind.foliage
+
+
+## Leaves that wear their own drawing.
+func crown_material(skin: Texture2D) -> ShaderMaterial:
+	return _wind.crown_material(skin)
+
+
+## The materials the stage draws ground, water and grass with, for one that
+## brings its own picture.
+func surfaces() -> Dictionary:
+	return {"land": _material, "water": _water_shader.material, "blades": _wind.grass}
+
+
+func add_layer(node: Node3D) -> void:
+	viewport.add_child(node)
+
+
+func walker() -> Variant:
+	return _wind.grass.get_shader_parameter("walker")
+
+
+func set_tone(gain: Vector3, lift: Vector3) -> void:
+	_frame.set_tone(gain, lift)
 
 
 func far_field() -> RefCounted:
@@ -635,6 +674,39 @@ func end_shadow_casters() -> void:
 
 var _casters: Array[Sprite3D] = []
 var _casters_used: int = 0
+
+
+## Prints and ripples, which lie on the ground.
+var _tracks: Array[Sprite3D] = []
+var _tracks_used: int = 0
+const TRACK_LIFT: float = 0.4
+
+
+func begin_tracks() -> void:
+	_tracks_used = 0
+
+
+func add_track(texture: Texture2D, ground: Vector3) -> void:
+	if _tracks_used >= _tracks.size():
+		var made := Sprite3D.new()
+		made.axis = Vector3.AXIS_Y
+		made.pixel_size = 1.0
+		made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		made.shaded = false
+		made.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		actors.add_child(made)
+		_tracks.append(made)
+	var track: Sprite3D = _tracks[_tracks_used]
+	_tracks_used += 1
+	track.texture = texture
+	track.position = ground + Vector3.UP * TRACK_LIFT
+	track.visible = true
+
+
+func end_tracks() -> void:
+	for index: int in range(_tracks_used, _tracks.size()):
+		_tracks[index].visible = false
 
 
 func _sun_bearing() -> float:

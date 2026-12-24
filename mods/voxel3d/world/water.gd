@@ -3,6 +3,8 @@ extends RefCounted
 ## Water, which is the one surface in this view that is not opaque paint.
 ## The sky in the lake is the sky over it. `world/sky.gd` generates that ramp,
 
+const Shaders: GDScript = preload("shaders.gd")
+
 const WAVE_TILT: float = 0.22
 const WAVE_LENGTH_A: float = 34.0
 const WAVE_LENGTH_B: float = 19.0
@@ -142,10 +144,7 @@ var _span: float = 0.0
 
 
 func _init() -> void:
-	var shader := Shader.new()
-	shader.code = CODE
-	material = ShaderMaterial.new()
-	material.shader = shader
+	material = Shaders.material(CODE)
 	material.set_shader_parameter("wave_tilt", WAVE_TILT)
 	material.set_shader_parameter(
 		"wave_length", Vector2(WAVE_LENGTH_A, WAVE_LENGTH_B)

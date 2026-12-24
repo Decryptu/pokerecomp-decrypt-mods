@@ -14,7 +14,7 @@ var _root: Node3D = null
 var _shown: int = 0
 
 
-func _init(camera: Camera3D, alone: Array, crowded: Array) -> void:
+func _init(camera: Camera3D, alone: Array) -> void:
 	_root = Node3D.new()
 	_root.position = Vector3(0.0, 0.0, -AHEAD)
 	var speck: ArrayMesh = _speck()
@@ -23,12 +23,19 @@ func _init(camera: Camera3D, alone: Array, crowded: Array) -> void:
 		one.mesh = speck
 		one.material_override = material
 		_root.add_child(one)
-	for material: Material in crowded:
+	camera.add_child(_root)
+
+
+## Warms [param materials] worn by a mesh drawn many times over.
+func add_crowd(materials: Array) -> void:
+	if _root == null:
+		return
+	var many: MultiMesh = _crowd(_speck())
+	for material: Material in materials:
 		var crowd := MultiMeshInstance3D.new()
-		crowd.multimesh = _crowd(speck)
+		crowd.multimesh = many
 		crowd.material_override = material
 		_root.add_child(crowd)
-	camera.add_child(_root)
 
 
 ## Counts a frame, and takes the specks away once every pass has drawn them.
@@ -58,5 +65,7 @@ static func _crowd(speck: ArrayMesh) -> MultiMesh:
 	out.use_colors = true
 	out.mesh = speck
 	out.instance_count = 1
+	# A new copy has no size at all, and nothing is compiled for it.
+	out.set_instance_transform(0, Transform3D.IDENTITY)
 	out.set_instance_color(0, Color.WHITE)
 	return out

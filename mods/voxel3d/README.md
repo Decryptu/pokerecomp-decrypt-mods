@@ -7,9 +7,9 @@ mod, because everything it draws comes from the player's cartridge.
 
 ## Red, Blue and Yellow
 
-The same renderers draw Kanto. Everything is read through the seams both
-generations share, and the three places a Generation I cartridge answers
-differently are answered in one place each:
+The same renderers draw all six Game Boy cartridges. Everything is read through
+the seams both generations share, and the three places a Generation I cartridge
+answers differently are answered in one place each:
 
 - **A cell.** Generation II keeps a permission byte per walk cell; Generation I
   keeps the tile the cell draws. `shape/map_source.gd` finds the byte a cell
@@ -33,6 +33,42 @@ differently are answered in one place each:
 
 The clock still lights the scene: the cartridge has no night, but the host runs
 a clock on it and the sky and the sun follow that clock as they do on Gold.
+
+## Ruby, Sapphire, Emerald, FireRed and LeafGreen
+
+A Game Boy Advance map is another kind of drawing: 16x16 metatiles in two layers,
+sixteen colours to a palette, trees two cells wide and cliffs that turn corners.
+So `gen3/` builds these maps its own way and stands them on the stage the others
+use, with its sky, water, wind, camera, finishing pass and models. It needs no
+table of a person's paintings: a map says what each cell is, and the colours say
+the rest.
+
+- **What a cell is.** `gen3/plan.gd` reads the behaviour, the collision and the
+  layer of each metatile: ground, water, tall grass, a ledge, a door, or something
+  standing there. Rock and trees carry none of that, so `gen3/pins.gd` names a
+  sample of the rock and each tree of a tileset, and `gen3/marks.gd` finds every
+  metatile drawn in those colours.
+- **How high the ground lies.** The cells between cliffs are regions, each at one
+  height. The rows of rock between two of them say how much higher one is than
+  the other, `gen3/relief.gd` settles all of those at once, and a cliff is then
+  whatever joins the corners of its regions.
+- **What stands on it.** The drawings that touch are one thing. A building folds
+  along its eave: the wall rows upright, the rows over them laid back as the roof.
+  A tree, a bush or a boulder is one mesh turned from its own drawing and stamped
+  wherever that drawing stands. A sign, a fence or a lamp is cut out along its
+  outline and stood up thick.
+- **Past the edge.** The maps that touch this one are built the same way, a slice
+  of a frame at a time, and the map's own border blocks are laid round them all.
+
+A battle stands on the map it began on, on open ground near where it began, or in
+the grass if there is nothing else, which is cut low so nobody is lost in it. The
+engine draws the battlers, their boxes and the attacks over the view, just where
+the hardware does, and the camera is solved to have the ground lie under their
+feet. So that camera cannot be steered, and SWING is not among the controls. Nor
+is DISTANCE among the settings: these maps are meshed whole.
+
+The rest of this page is about the Game Boy's maps where it speaks of tiles,
+pins and painted houses, and about both kinds where it speaks of the stage.
 
 ## Turning it on
 
@@ -72,9 +108,10 @@ Movement and interaction keys stay with the game; movement remains grid based.
 
 ## Settings
 
-Five rows, in the start menu's MODS entry and on the mod's page in the launcher,
-all from one registration in `options.gd`. Values are per installation, not per
-save: a draw distance must not change when a slot is loaded.
+Five rows, or four without DISTANCE on Generation III, in the start menu's MODS
+entry and on the mod's page in the launcher, all from one registration in
+`options.gd`. Values are per installation, not per save: a draw distance must not
+change when a slot is loaded.
 
 | Setting | Rungs | Does |
 | --- | --- | --- |
@@ -85,10 +122,11 @@ save: a draw distance must not change when a slot is loaded.
 | CAMERA | RECENTRE | A press: put the shot back the way it opened |
 
 **RES** is where the frame time is on a device that cannot afford its window. The
-2D page is 160x144 whatever the window is; this view draws at the window's own
-pixel count, a hundred times the area on a phone. The divisor is quadratic, so a
-half is a quarter of the work, and it costs no art quality: the picture is Game
-Boy texels and a divisor draws them larger rather than blurrier. Default FULL on
+2D page is 160x144, or 240x160, whatever the window is; this view draws at the
+window's own pixel count, a hundred times the area on a phone. The divisor is
+quadratic, so a half is a quarter of the work, and it costs no art quality: the
+picture is the cartridge's texels and a divisor draws them larger rather than
+blurrier. Default FULL on
 desktop, a half on phone or tablet.
 
 **DISTANCE** is the other half. The dearest map in the game is 520 ms of
@@ -367,13 +405,13 @@ arrangement, produced with `tools/house_export.gd`, `house_page.py` and
 painted, `house_paint_art.py` draws a painting over its own art, and
 `house_learn.py` carries paintings to the houses not yet done. 92 of them reach
 the game: 246 placements on 64 maps, standing up 348 buildings.
-`tools/house_claim.gd` counts it. `shape/gen1/houses.gd` holds Kanto's 50, the
-pre-fill as it came (`house_page.py --accept`): a Generation I building is a
-striped pitch drawn face-on over walls, with a hatched flat roof between the
-pitches on the big ones, and each of those is one tile class. The one correction
-is the plain tile between a door and a window, which is ground everywhere else
-and wall there; `house_pins.gd` refuses a painting that leaves it as a slot
-through the front. A wall column painted up through the fascia band, as a Kanto
+`tools/house_claim.gd` counts it. `shape/gen1/houses.gd` holds the 50 of
+Generation I. The towns' come from the paintings of Kanto on Gold, Silver and
+Crystal, which draw it from the same sheet: `house_carry.py` carries them over
+tile by tile. The rest are the pre-fill as it came (`house_page.py --accept`),
+with one correction, the plain tile between a door and a window, which is ground
+everywhere else and wall there; `house_pins.gd` refuses a painting that leaves it
+as a slot through the front. A wall column painted up through the fascia band, as a Kanto
 centre's corners are, is a pillar standing in the eave: its rows there are the
 band's face, so it reaches the eave and the walls keep the painting's own
 height. The roof slab is as thick over every column, so a column painted with no
@@ -844,8 +882,9 @@ plates or a black hedge.
 So `shape/model.gd` builds a voxel trunk and crown from three authored
 proportions, and everything else comes off the cartridge: how big the thing is
 and what colours to paint it. The drawing's tones make a ladder, lightest first,
-and a face is shaded a rung down it by which way it lies and how buried it is.
-The dark outline is the ladder's last rung and never its first: an outline is how
+and a face is ranked on it by which way it lies, how buried it is and how dark
+its row is drawn, so the model wears each tone over as much of itself as the
+drawing does. The dark outline is the ladder's last rung and never its first: an outline is how
 a drawing separates itself from a flat background, and filling a solid with it is
 what painted every carved attempt black. One mesh is built per distinct tree and
 stamped wherever that tree stands, so a forest of two hundred is one tree of
@@ -1071,6 +1110,8 @@ world/far_field.gd   the ground past the mesh: the maps around this one, flat
 world/far_foliage.gd the trees and bushes standing on those maps
 world/far_houses.gd  the buildings on those maps, as boxes
 world/frame.gd       the pass over the finished picture: tint, focus, the bars
+world/shaders.gd     one compiled shader for each code, shared by every stage
+world/warm.gd        a speck of every material, drawn before any is needed
 world/transition.gd  DoBattleTransition's own cells, over the map it closes on
 world/camera_rig.gd  pitch, distance, lens and the ease between settings
 world/grid.gd        the surface pixel the camera and every card are put on
@@ -1091,6 +1132,18 @@ shape/levels.gd      the ground heights a person painted, where one has
 shape/model.gd       a sprite turned into a model: trees, bushes, boulders
 shape/stems.gd       the flower's stem, drawn by hand because nothing draws one
 shape/mesher.gd      map -> one static mesh
+shape/quads.gd       the arrays both meshers write corners into
+gen3/renderer.gd, gen3/battle.gd  the two Nodes of a Generation III game
+gen3/maps.gd         the maps standing, built a slice at a time; slab.gd is one
+gen3/outskirts.gd    the border blocks laid out past them all
+gen3/arena.gd        where the fight is staged and where it is shot from
+gen3/builder.gd      map -> meshes: plan.gd, relief.gd, things.gd, ground.gd
+gen3/tiles.gd        a tileset pair's metatiles as pixels, and what is drawn on them
+gen3/pins.gd         the rock and the trees of a tileset; marks.gd knows the rest by it
+gen3/isles.gd        the rocks and islets of the sea; shore.gd, how far its bank is
+gen3/things.gd       drawing.gd, bulk.gd, eaves.gd and folds.gd stand a building up,
+                     cutout.gd a sign, crown.gd and trees.gd a tree
+gen3/sheet.gd        the one picture a map's meshes are cut from
 ```
 
 ## Credits

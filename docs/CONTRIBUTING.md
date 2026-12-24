@@ -33,6 +33,10 @@ tools/block_art.gd    one block painted the way the cartridge draws it
 tools/border_ring.gd  what the ring of blocks round each map is made of
 tools/doors.gd        every warp that is a door
 tools/buildings.gd    how many distinct buildings the game draws
+tools/gen3_probe.gd   plays every mod but the view on a Generation III cartridge
+tools/gen3_shot.gd    photographs a Generation III game through its own screen;
+                      gen3_view.gd does it in 3D, with the 2D picture beside it
+tools/gen3_session.gd a Generation III game stood up on a map, for those three
 docs/icons_4x/<id>.png  the same icon at 4x, for the README table only
 .github/workflows/    announce.yml posts a published release to Discord
 ```
@@ -164,7 +168,9 @@ in the game repository first. It is the contract, and it is enforced.
 - A mod is handed `Gen2ModHost`, registers what it provides, and returns. It
   never touches a scene node or an engine internal.
 - Everything reachable is cartridge content through `GameData` or live world
-  state through `Gen2WorldAPI`, both scene-free.
+  state through `PokeWorldAPI`, both scene-free. `Gen2WorldAPI` and `Gen3WorldAPI`
+  are what it is on a cartridge, and a mod asks for either only in what is drawn
+  its own way there.
 - A renderer **reads** world state and must not write it. Two views of one world
   have to agree, which is what lets `V` switch between them mid-step.
 - iOS forbids JIT and loading native code at runtime, so a distributed mod is
@@ -174,9 +180,10 @@ in the game repository first. It is the contract, and it is enforced.
   versions table in `docs/MODS.md`. Raise a mod's value when it uses a newer
   seam.
 - `games` names the cartridges the mod is for, out of `red`, `blue`, `yellow`,
-  `gold`, `silver` and `crystal`. All six are played, on the same `Gen2*`
-  screens and seams. Check each seam a mod uses on every cartridge it names,
-  with a probe and a picture.
+  `gold`, `silver`, `crystal`, `ruby`, `sapphire`, `emerald`, `firered` and
+  `leafgreen`. The first two generations share the `Gen2*` screens and the third
+  has its own, behind the same seams. Check each seam a mod uses on every
+  cartridge it names, with a probe and a picture.
 
 ## Writing rules
 
