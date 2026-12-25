@@ -15,7 +15,12 @@
     "sapphire",
     "emerald",
     "firered",
-    "leafgreen"
+    "leafgreen",
+    "diamond",
+    "pearl",
+    "platinum",
+    "heartgold",
+    "soulsilver"
   ],
   "description": "Randomizes a playthrough from a four-digit seed: wild Pokemon, gifts, starters, trades, items, badges, shops, stats, types, movesets, evolutions, moves and trainer teams. Key items and badges are placed where the run can still reach them, and the seed and that placement are saved with the game."
 }

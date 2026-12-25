@@ -28,11 +28,16 @@ const STAGE_ORDERS: Dictionary = {
 		&"attack", &"defense", &"sp_attack", &"sp_defense", &"speed",
 		&"accuracy", &"evasion",
 	],
+	RomRegistry.GEN4: [
+		&"attack", &"defense", &"sp_attack", &"sp_defense", &"speed",
+		&"accuracy", &"evasion",
+	],
 }
 const STAGE_LABELS: Dictionary = {
 	RomRegistry.GEN1: {&"sp_attack": "SPC"},
 	RomRegistry.GEN2: {&"sp_attack": "SP.A", &"sp_defense": "SP.D"},
 	RomRegistry.GEN3: {&"sp_attack": "SPA", &"sp_defense": "SPD", &"speed": "SPE"},
+	RomRegistry.GEN4: {&"sp_attack": "SPA", &"sp_defense": "SPD", &"speed": "SPE"},
 }
 const SHARED_LABELS: Dictionary = {
 	&"attack": "ATK",
@@ -47,6 +52,10 @@ const GB_PLACES: Dictionary = {
 }
 const GBA_PLACES: Dictionary = {
 	"enemy": Vector2i(26, 0), "player": Vector2i(0, 7), "last": 13, "weather": Vector2i(0, 0),
+}
+## Of the top screen, where a line is two cells tall.
+const DS_PLACES: Dictionary = {
+	"enemy": Vector2i(28, 0), "player": Vector2i(0, 6), "last": 16, "weather": Vector2i(0, 0),
 }
 
 var _host: Gen2ModHost
@@ -99,13 +108,16 @@ func _stages(snapshot: Dictionary) -> Array:
 		))
 	if bool(snapshot.get("player_hud_visible", false)):
 		out.append_array(_stage_side(
-			snapshot.get("player_stages", {}) as Dictionary, generation, places["player"], places["last"], generation == RomRegistry.GEN3
+			snapshot.get("player_stages", {}) as Dictionary, generation, places["player"], places["last"], generation >= RomRegistry.GEN3
 		))
 	return out
 
 
 static func _places(snapshot: Dictionary) -> Dictionary:
-	return GBA_PLACES if int(snapshot.get("generation", 0)) == RomRegistry.GEN3 else GB_PLACES
+	match int(snapshot.get("generation", 0)):
+		RomRegistry.GEN3: return GBA_PLACES
+		RomRegistry.GEN4: return DS_PLACES
+	return GB_PLACES
 
 
 func _stage_side(
@@ -127,7 +139,7 @@ func _stage_side(
 		if field:
 			placement["field"] = true
 		out.append(placement)
-		at += Vector2i(0, 1)
+		at += Vector2i(0, 2 if generation == RomRegistry.GEN4 else 1)
 	return out
 
 

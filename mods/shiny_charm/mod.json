@@ -15,7 +15,12 @@
     "sapphire",
     "emerald",
     "firered",
-    "leafgreen"
+    "leafgreen",
+    "diamond",
+    "pearl",
+    "platinum",
+    "heartgold",
+    "soulsilver"
   ],
   "description": "Complete the Pokedex, get your diploma from the GAME designer in Celadon or Lilycove, and he hands you a Shiny Charm. While it is in your bag, wild Pokemon are three times more likely to be shiny."
 }

@@ -3,8 +3,8 @@ extends RefCounted
 ## One past the LINKING CORD's, so both mods can be installed.
 const NUMBER_OFFSET: int = 1
 
-## Generation III draws its items; the STAR PIECE stands for the charm.
-const STAR_PIECE: int = 109
+## From Generation III on items are drawn; the STAR PIECE stands for the charm.
+const STAR_PIECE: Dictionary = {RomRegistry.GEN3: 109, RomRegistry.GEN4: 91}
 
 const ROLLS: int = 3
 

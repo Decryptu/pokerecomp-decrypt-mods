@@ -15,7 +15,7 @@ func register(host: Gen2ModHost, manifest: PokeModManifest) -> void:
 		"pocket": &"key",
 		"field_menu": Gen2WorldPack.ITEMMENU_NOUSE,
 		"permissions": Gen2WorldPack.CANT_SELECT | Gen2WorldPack.CANT_TOSS,
-		"icon": Charm.STAR_PIECE,
+		"icon": int(Charm.STAR_PIECE.get(host.generation(), 0)),
 	})
 	_policy = Policy.new(host)
 	host.register_shiny_rolls(manifest.id, _policy)
