@@ -151,6 +151,7 @@ func _snapped(point: Vector3) -> Vector3:
 
 func _read_options() -> void:
 	_stage.set_render_scale(int(Options.value(Options.SCALE, Options.default_scale())))
+	_maps.set_distance(int(Options.value(Options.DISTANCE, 0)))
 	_rig.set_wheel_sign(int(Options.value(Options.WHEEL, 1)))
 	_rig.set_default_pitch(float(Options.value(Options.CAMERA, Options.CAMERA_VALUES[2])))
 

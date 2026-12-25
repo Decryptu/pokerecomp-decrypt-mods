@@ -10,7 +10,7 @@ const NO_TRUNK := Vector2i(-1, -1)
 
 static var _made: Dictionary = {}
 
-## `{key: {crown, places, phases, cells}}`
+## `{key: {crown, places, cells}}`
 var placed: Dictionary = {}
 
 
@@ -28,9 +28,7 @@ func crown(drawing: RefCounted, rows: Vector2i = NO_TRUNK) -> RefCounted:
 func stand(shape: RefCounted, at: Vector3, cells: Rect2i) -> void:
 	if not placed.has(shape):
 		placed[shape] = {
-			"crown": shape, "places": [] as Array[Transform3D], "phases": PackedFloat32Array(),
-			"cells": [] as Array[Rect2i],
+			"crown": shape, "places": [] as Array[Transform3D], "cells": [] as Array[Rect2i],
 		}
 	placed[shape]["places"].append(Transform3D(Basis.IDENTITY, at))
-	placed[shape]["phases"].append(fposmod(at.x * 0.0171 + at.z * 0.0293, 1.0))
 	placed[shape]["cells"].append(cells)

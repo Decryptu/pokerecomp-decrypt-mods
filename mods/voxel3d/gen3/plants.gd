@@ -21,7 +21,7 @@ const BLOOM_STRETCH: float = 0.9
 const BLOOM_THICK: int = 3
 const BLOOM_LEAST: int = 6
 
-## `{key: {solid, flat, places, phases, shaded}}`; tufts are too many to throw shadows,
+## `{key: {solid, flat, places, shaded}}`; tufts are too many to throw shadows,
 ## and are `shaded` in their mesh.
 var placed: Dictionary = {}
 
@@ -50,12 +50,11 @@ func _plant(at: int, key: Array, shape: Callable) -> void:
 		var made: RefCounted = shape.callv(key)
 		placed[key] = {
 			"solid": made.solid, "flat": made.flat,
-			"places": [] as Array[Transform3D], "phases": PackedFloat32Array(), "shaded": _plan.kinds[at] == Plan.GRASS,
+			"places": [] as Array[Transform3D], "shaded": _plan.kinds[at] == Plan.GRASS,
 		}
 	var place: Vector2i = _plan.place(at)
 	var height: float = Relief.height_in(_relief.corners(at), 0.5, 0.5)
 	placed[key]["places"].append(Transform3D(Basis.IDENTITY, Vector3(place.x * CELL, height, place.y * CELL)))
-	placed[key]["phases"].append(fposmod(place.x * 0.37 + place.y * 0.61, 1.0))
 
 
 ## The tufts of a grass metatile, in rows from the cell's back to its front.

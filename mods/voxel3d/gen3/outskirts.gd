@@ -10,6 +10,7 @@ const Relief: GDScript = preload("relief.gd")
 const Ground: GDScript = preload("ground.gd")
 const Models: GDScript = preload("models.gd")
 const Trees: GDScript = preload("trees.gd")
+const Copies: GDScript = preload("copies.gd")
 
 const CELL: float = 16.0
 const REACH: int = 20
@@ -61,7 +62,7 @@ func _lay(grounds: Dictionary, sheet: RefCounted, stage: RefCounted) -> void:
 			pair[0].uvs = scale_to * (pair[0].uvs as PackedVector2Array)
 			var mesh: ArrayMesh = pair[0].mesh()
 			if mesh != null:
-				_copy(mesh, spots, pair[1])
+				Copies.spread(self, {"places": spots, "shaded": true}, [mesh, pair[1]])
 
 
 ## Wherever a piece of the border fits whole, from the block it is drawn in.
@@ -76,30 +77,12 @@ func _spots(cell: Vector2i, piece: Rect2i) -> Array[Transform3D]:
 	return out
 
 
-func _copy(mesh: Mesh, spots: Array[Transform3D], material: Material) -> void:
-	if spots.is_empty():
-		return
-	var node := MultiMeshInstance3D.new()
-	var copies := MultiMesh.new()
-	copies.transform_format = MultiMesh.TRANSFORM_3D
-	copies.use_custom_data = true
-	copies.use_colors = true
-	copies.mesh = mesh
-	copies.instance_count = spots.size()
-	for at: int in spots.size():
-		copies.set_instance_transform(at, spots[at])
-		copies.set_instance_color(at, Color.WHITE)
-		copies.set_instance_custom_data(at, Color(fposmod(spots[at].origin.x * 0.0171 + spots[at].origin.z * 0.0293, 1.0), 0.0, 0.0, 0.0))
-	node.multimesh = copies
-	node.material_override = material
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-
-
 func _plant(thing: Dictionary, stage: RefCounted) -> void:
+	var spots: Array[Transform3D] = []
 	for at: int in (thing["places"] as Array).size():
 		var piece: Rect2i = thing["cells"][at]
-		var spots: Array[Transform3D] = []
 		for spot: Transform3D in _spots(piece.position, piece):
 			spots.append(spot * (thing["places"][at] as Transform3D))
-		_copy(thing["crown"].solid, spots, stage.crown_material(thing["crown"].skin))
+	var crown: RefCounted = thing["crown"]
+	Copies.spread(self, {"places": spots, "shaded": true},
+		[crown.solid, stage.crown_material(crown.skin)], [crown.flat, stage.foliage_material(crown.cutout), Copies.FAR_SHADE])

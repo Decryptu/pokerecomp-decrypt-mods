@@ -24,7 +24,7 @@ var models: RefCounted = null
 ## Meshes ready to show, once [method step] is done.
 var land: Array[ArrayMesh] = []
 var water: Array[ArrayMesh] = []
-## `{solid, flat, places, phases, shaded}` of each drawing of the tall grass and the flowers.
+## `{solid, flat, places, shaded}` of each drawing of the tall grass and the flowers.
 var plants: Array[Dictionary] = []
 
 var _data: GameData = null

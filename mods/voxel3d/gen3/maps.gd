@@ -6,6 +6,7 @@ extends RefCounted
 const Builder: GDScript = preload("builder.gd")
 const Slab: GDScript = preload("slab.gd")
 const Outskirts: GDScript = preload("outskirts.gd")
+const Copies: GDScript = preload("copies.gd")
 
 const CELL: float = 16.0
 const WHOLE_USEC: int = 60000000
@@ -32,6 +33,7 @@ var _ringed: Array[Rect2i] = []
 ## The map the border was laid from.
 var _ringed_from := PokeWorldAPI.NO_MAP
 var _seen_revision: int = -1
+var _reach: float = Copies.EVERYWHERE
 ## `{map, blocks, builder}` of the one being built.
 var _work: Dictionary = {}
 
@@ -59,6 +61,13 @@ func stand(world: Gen3WorldAPI, art: Gen3WorldArt) -> void:
 		_begin_beside(next)
 		_go_on(WHOLE_USEC)
 		next = _nearest()
+
+
+## Keeps what stands within [param cells] of the player solid, or all of it.
+func set_distance(cells: int) -> void:
+	_reach = Copies.reach_of(cells)
+	for root: Node3D in _slabs.values() + ([_round] if _round != null else []):
+		Copies.set_reach(root, _reach)
 
 
 func slab() -> Node3D:
@@ -126,6 +135,7 @@ func _go_on(budget: int) -> void:
 	var map: Vector2i = _work["map"]
 	_drop(map)
 	_slabs[map] = Slab.new(_work["builder"], _work["blocks"], _stage)
+	Copies.set_reach(_slabs[map], _reach)
 	_stage.add_layer(_slabs[map])
 	_keep([_world.data.id, map], _work)
 	_work = {}
@@ -199,5 +209,6 @@ func _ring() -> bool:
 		_round = null
 	if not holes.is_empty():
 		_round = Outskirts.new(_world.data, _world.grid(), slab().plan.tiles.ground_ids(), holes, _stage)
+		Copies.set_reach(_round, _reach)
 		_stage.add_layer(_round)
 	return true
