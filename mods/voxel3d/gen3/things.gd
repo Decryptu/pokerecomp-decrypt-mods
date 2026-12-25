@@ -51,7 +51,7 @@ func _init(plan: RefCounted, relief: RefCounted, sheet: RefCounted, into: RefCou
 	models = shapes
 	var seen: Dictionary = {}
 	for at: int in plan.kinds.size():
-		if plan.kinds[at] == Plan.THING and not seen.has(at):
+		if plan.kinds[at] == Plan.THING and not seen.has(at) and not _is_fence(at):
 			var group: Dictionary = _gather(at, seen)
 			if plan.outside:
 				groups.append_array(Bulk.parts(plan, group["cells"]))
@@ -82,7 +82,11 @@ func _gather(from: int, seen: Dictionary) -> Dictionary:
 
 
 func _is_part(at: int) -> bool:
-	return _plan.kinds[at] == Plan.THING or _plan.kinds[at] == Plan.HUNG
+	return (_plan.kinds[at] == Plan.THING or _plan.kinds[at] == Plan.HUNG) and not _is_fence(at)
+
+
+func _is_fence(at: int) -> bool:
+	return _plan.pins.fences.has(_plan.ids[at])
 
 
 ## Whether two cells' drawings meet across the edge between them.

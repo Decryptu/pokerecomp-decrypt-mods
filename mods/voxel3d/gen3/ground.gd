@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## The surface people walk on, cell by cell: flat ground, cliffs, ledges, water
-## with its banks, and the grass that stands in it.
+## with its banks.
 
 const Tiles: GDScript = preload("tiles.gd")
 const Sheet: GDScript = preload("sheet.gd")
@@ -17,22 +17,15 @@ const BANK_SHADE := Color(0.72, 0.68, 0.7)
 const LEDGE_LIFT: float = 6.0
 ## A lip's back is lit as the ground it rises from.
 const LEDGE_LEVEL: float = 0.8
-const BLADE_ROWS: int = 2
-const BLADE_STRETCH: float = 1.35
-const LONG_STRETCH: float = 1.9
-const LONG_GRASS: int = 0x03
-const BLADE_LEAN: float = 2.0
 
 var land : RefCounted = Quads.new()
 var water : RefCounted = Quads.new()
-var blades : RefCounted = Quads.new()
 
 var _plan: RefCounted = null
 var _relief: RefCounted = null
 var _sheet: RefCounted = null
 var _tiles: RefCounted = null
 var _claimed: Dictionary = {}
-var _clumps: Dictionary = {}
 var _shores: Dictionary = {}
 
 
@@ -52,12 +45,9 @@ func cell(at: int) -> void:
 			_water(at, place, four)
 		Plan.LEDGE:
 			_ledge(at, place, four)
-		Plan.GRASS:
-			_patch(place, four, _whole(at))
-			_grass(at, place, four)
 		Plan.TREE:
 			_patch(place, four, _square(_plan.grounds[at]))
-		Plan.THING:
+		Plan.THING, Plan.BLOOM, Plan.GRASS:
 			_patch(place, four, _cleared(at))
 		Plan.HUNG:
 			_patch(place, four, _cleared(at) if _claimed.has(at) else _whole(at))
@@ -214,37 +204,4 @@ func _is_bank(at: int) -> bool:
 
 
 func _bank_art(at: int) -> Vector2i:
-	return _cleared(at) if _plan.kinds[at] in [Plan.THING, Plan.TREE, Plan.GRASS] else _whole(at)
-
-
-func _grass(at: int, place: Vector2i, four: Vector4) -> void:
-	var id: int = _plan.ids[at]
-	if not _clumps.has(id):
-		_clumps[id] = _clump(id, _whole(at), LONG_STRETCH if _plan.behaviors[at] == LONG_GRASS else BLADE_STRETCH)
-	var middle: float = Relief.height_in(four, 0.5, 0.5)
-	blades.stamp(_clumps[id], Vector3(place.x * CELL, middle, place.y * CELL), fposmod(place.x * 0.37 + place.y * 0.61, 1.0))
-
-
-## The blades of one metatile, stood up in rows from the cell's own corner.
-func _clump(id: int, art: Vector2i, stretch: float) -> RefCounted:
-	var out : RefCounted = Quads.new()
-	var deep: int = Tiles.SIDE / BLADE_ROWS
-	for row: int in BLADE_ROWS:
-		var foot: int = (row + 1) * deep
-		for part: Rect2i in Rects.of(_tiles.blade_mask(id), Rect2i(0, row * deep, Tiles.SIDE, deep)):
-			_blade(out, part, foot, art, stretch)
-	return out
-
-
-static func _blade(out: RefCounted, part: Rect2i, foot: int, art: Vector2i, stretch: float) -> void:
-	var low: float = (foot - part.end.y) * stretch
-	var tall: float = (foot - part.position.y) * stretch
-	var lean := Vector3(0.0, 0.0, -BLADE_LEAN / CELL)
-	var left := Vector3(part.position.x, 0.0, foot - 1.0)
-	var right := Vector3(part.end.x, 0.0, foot - 1.0)
-	out.quad(
-		left + (Vector3.UP + lean) * low, right + (Vector3.UP + lean) * low,
-		right + (Vector3.UP + lean) * tall, left + (Vector3.UP + lean) * tall,
-		Vector3.UP, Sheet.cut(art, part), Color.WHITE
-	)
-	out.rise(Quads.FACE, 0.0, CELL * 0.5 * stretch, 0.0)
+	return _cleared(at) if _plan.kinds[at] in [Plan.THING, Plan.TREE, Plan.GRASS, Plan.BLOOM] else _whole(at)

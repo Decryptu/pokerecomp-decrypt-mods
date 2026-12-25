@@ -10,6 +10,7 @@ const Shore: GDScript = preload("shore.gd")
 const CELL: float = 16.0
 const GROVE: float = CELL * 20.0
 const SOLID_REACH: float = CELL * 38.0
+const PLANT_REACH: float = CELL * 24.0
 
 var plan: RefCounted = null
 var relief: RefCounted = null
@@ -38,9 +39,11 @@ func _init(builder: RefCounted, cells: PackedInt32Array, stage: RefCounted) -> v
 	Shore.lap(_water, plan)
 	_show(builder.land, _land, true)
 	_show(builder.water, _water, false)
-	_show(builder.blades, _blades, true)
+	for plant: Dictionary in builder.plants:
+		_spread(plant, plant["solid"], _blades, plant["flat"], _blades, PLANT_REACH)
 	for thing: Dictionary in builder.models.placed.values():
-		_plant(thing, stage)
+		var crown: RefCounted = thing["crown"]
+		_spread(thing, crown.solid, stage.crown_material(crown.skin), crown.flat, stage.foliage_material(crown.cutout), SOLID_REACH)
 
 
 func _show(meshes: Array[ArrayMesh], material: Material, shadows: bool) -> void:
@@ -55,7 +58,7 @@ func _show(meshes: Array[ArrayMesh], material: Material, shadows: bool) -> void:
 
 ## A model's copies by the stretch of map they are in, so what is far away can
 ## wear its flat form and what is out of view costs nothing.
-func _plant(thing: Dictionary, stage: RefCounted) -> void:
+func _spread(thing: Dictionary, solid: Mesh, near_wears: Material, flat: Mesh, far_wears: Material, reach: float) -> void:
 	var groves: Dictionary = {}
 	for at: int in (thing["places"] as Array).size():
 		var spot: Vector3 = (thing["places"][at] as Transform3D).origin
@@ -65,12 +68,12 @@ func _plant(thing: Dictionary, stage: RefCounted) -> void:
 		groves[grove].append(at)
 	for grove: Vector2i in groves:
 		var middle := Vector3((grove.x + 0.5) * GROVE, 0.0, (grove.y + 0.5) * GROVE)
-		var near: GeometryInstance3D = _copies(thing["crown"].solid, thing, groves[grove], middle)
-		near.material_override = stage.crown_material(thing["crown"].skin)
-		near.visibility_range_end = SOLID_REACH
-		var far: GeometryInstance3D = _copies(thing["crown"].flat, thing, groves[grove], middle)
-		far.material_override = stage.foliage_material(thing["crown"].cutout)
-		far.visibility_range_begin = SOLID_REACH
+		var near: GeometryInstance3D = _copies(solid, thing, groves[grove], middle)
+		near.material_override = near_wears
+		near.visibility_range_end = reach
+		var far: GeometryInstance3D = _copies(flat, thing, groves[grove], middle)
+		far.material_override = far_wears
+		far.visibility_range_begin = reach
 
 
 func _copies(mesh: Mesh, thing: Dictionary, chosen: Array, middle: Vector3) -> GeometryInstance3D:
@@ -86,6 +89,8 @@ func _copies(mesh: Mesh, thing: Dictionary, chosen: Array, middle: Vector3) -> G
 		copies.set_instance_transform(at, (thing["places"][chosen[at]] as Transform3D).translated(-middle))
 		copies.set_instance_custom_data(at, Color(thing["phases"][chosen[at]], 0.0, 0.0, 0.0))
 	node.multimesh = copies
+	if thing.get("shaded", false):
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = middle
 	add_child(node)
 	return node

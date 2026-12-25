@@ -52,17 +52,21 @@ if [ "$WHAT" != "mods" ]; then
 	scripts+=("$HERE"/tools/*.gd)
 fi
 
-status=0
-for script in "${scripts[@]}"; do
-	[ -e "$script" ] || continue
-	output="$("$GODOT" --headless --path "$HOST" --check-only -s "$script" 2>&1 \
+check_one() {
+	local output
+	output="$("$GODOT" --headless --path "$HOST" --check-only -s "$1" 2>&1 \
 		| grep -v "^Godot Engine\|get_node\|^ *at:\|scene tree\|^$")"
-	if [ -n "$output" ]; then
-		echo "${script#"$HERE"/}"
-		echo "$output"
-		status=1
-	fi
-done
+	[ -z "$output" ] && return 0
+	printf '%s\n%s\n' "${1#"$HERE"/}" "$output"
+	return 1
+}
+export -f check_one
+export GODOT HOST HERE
+
+status=0
+cores="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+printf '%s\0' "${scripts[@]}" \
+	| xargs -0 -n 1 -P "${JOBS:-$(((cores + 1) / 2))}" bash -c 'check_one "$0"' || status=1
 
 python3 "$HERE/tools/bloat.py" "${scripts[@]}" || status=1
 exit $status

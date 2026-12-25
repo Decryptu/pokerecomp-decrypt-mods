@@ -391,23 +391,22 @@ static func _swells(widths: PackedInt32Array, middle: int) -> bool:
 ## from its edges, in the one colour the ground is most of.
 func blade_mask(id: int) -> PackedByteArray:
 	var words: PackedInt32Array = look(id).full
-	var plain: int = _most_worn(_ground[0])
+	var plain: int = _lawn_of(words)
 	var out := PackedByteArray()
 	out.resize(AREA)
-	out.fill(1)
-	var queue := PackedInt32Array()
 	for at: int in AREA:
-		if words[at] == plain and _beside[at].size() < 4:
-			out[at] = 0
-			queue.append(at)
-	var head: int = 0
-	while head < queue.size():
-		for next: int in _beside[queue[head]]:
-			if out[next] == 1 and words[next] == plain:
-				out[next] = 0
-				queue.append(next)
-		head += 1
+		out[at] = 0 if words[at] == plain else 1
 	return out
+
+
+## The colour of the ground a drawing is mostly on.
+func _lawn_of(words: PackedInt32Array) -> int:
+	var best: int = 0
+	for ground: PackedInt32Array in _ground:
+		var worn: int = _most_worn(ground)
+		if words.count(worn) > words.count(best):
+			best = worn
+	return best
 
 
 static func _most_worn(words: PackedInt32Array) -> int:

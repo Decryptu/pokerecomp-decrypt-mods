@@ -11,6 +11,8 @@ const Ground: GDScript = preload("ground.gd")
 const Things: GDScript = preload("things.gd")
 const Models: GDScript = preload("models.gd")
 const Trees: GDScript = preload("trees.gd")
+const Plants: GDScript = preload("plants.gd")
+const Fences: GDScript = preload("fences.gd")
 const Quads: GDScript = preload("../shape/quads.gd")
 
 const CHUNK_ROWS: int = 16
@@ -22,13 +24,16 @@ var models: RefCounted = null
 ## Meshes ready to show, once [method step] is done.
 var land: Array[ArrayMesh] = []
 var water: Array[ArrayMesh] = []
-var blades: Array[ArrayMesh] = []
+## `{solid, flat, places, phases, shaded}` of each drawing of the tall grass and the flowers.
+var plants: Array[Dictionary] = []
 
 var _data: GameData = null
 var _grid: Gen3MapGrid = null
 var _tiles: RefCounted = null
 var _outside: bool = true
 var _things: RefCounted = null
+var _plants: RefCounted = null
+var _fences: RefCounted = null
 var _grounds: Array[RefCounted] = []
 var _solid : RefCounted = Quads.new()
 var _steps: Array[Callable] = []
@@ -63,6 +68,8 @@ func _lift() -> void:
 func _sort() -> void:
 	models = Models.new()
 	_things = Things.new(plan, relief, sheet, _solid, models)
+	_plants = Plants.new(plan, relief, sheet)
+	_fences = Fences.new(_solid, plan, relief, sheet)
 	for group: Dictionary in _things.groups:
 		if not _is_outer(group["box"]):
 			_steps.append(_things.emit.bind(group))
@@ -84,6 +91,8 @@ func _row(row: int) -> void:
 		var at: int = plan.index(Vector2i(column, row))
 		_grounds[-1].cell(at)
 		Trees.stand(models, plan, relief, at)
+		_plants.stand(at)
+		_fences.stand(at)
 
 
 func _finish() -> void:
@@ -92,11 +101,16 @@ func _finish() -> void:
 	for ground: RefCounted in _grounds:
 		_add(land, ground.land, scale)
 		_add(water, ground.water, scale)
-		_add(blades, ground.blades, scale)
+	for plant: Dictionary in _plants.placed.values():
+		plants.append(plant.merged({"solid": _mesh(plant["solid"], scale), "flat": _mesh(plant["flat"], scale)}, true))
+
+
+static func _mesh(quads: RefCounted, scale: Transform2D) -> ArrayMesh:
+	quads.uvs = scale * (quads.uvs as PackedVector2Array)
+	return quads.mesh()
 
 
 static func _add(to: Array[ArrayMesh], quads: RefCounted, scale: Transform2D) -> void:
-	quads.uvs = scale * (quads.uvs as PackedVector2Array)
-	var mesh: ArrayMesh = quads.mesh()
+	var mesh: ArrayMesh = _mesh(quads, scale)
 	if mesh != null:
 		to.append(mesh)

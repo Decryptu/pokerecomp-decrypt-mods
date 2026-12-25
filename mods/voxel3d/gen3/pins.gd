@@ -4,6 +4,12 @@ extends RefCounted
 ## in and each of its trees whole, for [code]marks.gd[/code] to know the rest by,
 ## and the few metatiles that are not what they look like.
 
+## A fence's post and the rail beside it, as they are drawn in one of its metatiles.
+const STONES: Dictionary = {
+	"from": 329, "post": Rect2i(2, 5, 4, 8), "top": Rect2i(2, 5, 4, 1), "knob": Rect2i(3, 3, 2, 2), "rail": Rect2i(0, 6, 1, 3),
+}
+const LOGS: Dictionary = {"from": 657, "post": Rect2i(1, 7, 5, 8), "top": Rect2i(1, 4, 5, 3)}
+const STEEL: Dictionary = {"from": 231, "post": Rect2i(1, 5, 6, 8), "top": Rect2i(2, 3, 4, 2), "rail": Rect2i(0, 6, 1, 4)}
 const HOENN: Dictionary = {
 	"cliffs": ["108 125"],
 	"trees": [
@@ -12,6 +18,11 @@ const HOENN: Dictionary = {
 	],
 	"face": "100 167",
 	"alone": "3 27",
+	"bloom": "4",
+	"fences": [[STONES, {
+		"308 329": "w e", "320": "nw sw", "322": "ne se", "313": "tw sw", "321": "te se", "306": "nw", "307": "ne",
+		"328": "w e nw", "330": "w e ne", "312": "e sw", "314": "w se",
+	}]],
 }
 const KANTO: Dictionary = {
 	"cliffs": ["108 125"],
@@ -21,9 +32,16 @@ const KANTO: Dictionary = {
 	],
 	"face": "169",
 	"alone": "2 3 360 361",
+	"bloom": "4",
+	"fences": [[STEEL, {
+		"214 215 223 231": "w e", "244": "nw sw", "245": "ne se", "236": "w e sw", "237": "w e se", "252": "w e nw", "253": "w e ne",
+		"239": "w sw", "238": "e se", "247": "w nw", "246": "e ne", "309": "w e nw sw", "310": "w e ne se",
+	}]],
 }
 const SPRING := "665-669 673-677 681-685 689-693 699 700 797"
 const LAVARIDGE: Dictionary = {
+	"bloom": "542 543",
+	"fences": [[STONES, {"662": "w e", "659": "e ne", "660": "w nw", "645": "e sw", "647": "w se", "646": "tw sw", "661": "e nw"}]],
 	"cliffs": ["617 628"],
 	"thing": SPRING + " 585",
 	"low": SPRING,
@@ -54,7 +72,28 @@ const FALLARBOR: Dictionary = {
 	],
 }
 const SOOTOPOLIS: Dictionary = {"cliffs": ["731 737"], "hung": "642-644"}
-const EVER_GRANDE: Dictionary = {"cliffs": ["566 564"]}
+const EVER_GRANDE: Dictionary = {"cliffs": ["566 564"], "bloom": "656-663"}
+const PETALBURG: Dictionary = {
+	"bloom": "518 520-535",
+	"fences": [
+		[STONES, {"845": "w e", "803": "nw"}],
+		[LOGS, {
+			"657": "w e", "648": "nw sw", "650": "ne se", "640": "w e sw", "642": "w e se", "656": "w e nw", "658": "w e ne",
+			"690": "nw", "689": "ne", "627": "w e nw sw",
+		}],
+	],
+}
+const FRONTIER_WEST: Dictionary = {"fences": [[STONES, {"559": "w e"}]]}
+const FRONTIER_EAST: Dictionary = {"bloom": "562 563 567 608", "fences": [[STONES, {"804": "e sw", "800": "w se", "997": "w e nw", "999": "w e ne"}]]}
+const PALLET: Dictionary = {
+	"tree": "682 683 690 698",
+	"fences": [[STEEL, {"644 647": "w e", "682": "nw sw", "683": "ne se", "690": "nw", "698": "ne"}]],
+}
+const CERULEAN: Dictionary = {"fences": [[STEEL, {"743": "w e"}]]}
+const VERMILION: Dictionary = {"fences": [[STEEL, {"648 649": "w e"}]]}
+const LAVENDER: Dictionary = {
+	"fences": [[STEEL, {"728": "w e", "822 823": "w e sw se", "830": "nw sw ne se", "831": "w e nw ne"}]],
+}
 const PACIFIDLOG: Dictionary = {"cliffs": ["630 648"], "hung": "560-563"}
 const CAVES: Dictionary = {"cliffs": ["521 537", "731 737", "745 761", "804 813", "889 905"], "edge": "600", "flat": "601"}
 const MT_PYRE: Dictionary = {"flat": "818 824 825"}
@@ -65,22 +104,31 @@ const DESERT_CAVES: Dictionary = {"cliffs": ["583 537", "836 876"]}
 const KANTO_CAVE: Dictionary = {"cliffs": ["657 665"]}
 const DEEP_CAVE: Dictionary = {"cliffs": ["657 665", "784 774 780"]}
 const PALE_CAVE: Dictionary = {"cliffs": ["657 665", "805 778"]}
-const CANYON: Dictionary = {"cliffs": ["844 858"]}
+const CANYON: Dictionary = {
+	"cliffs": ["844 858"],
+	"fences": [[STEEL, {"813": "w e", "811": "w e nw sw", "812": "e ne", "814": "w nw"}]],
+}
 const FOREST: Dictionary = {
+	"bloom": "642",
 	"trees": [
 		{"art": [[8, 641, 9], [648, 665, 650], [672, 673, 674], [675, 676, 677]], "rows": Vector2i(46, 54), "feet": "675 664"},
 	],
 }
 const SAFARI: Dictionary = {
+	"fences": [[STEEL, {"822": "w e", "823": "w e se"}]],
 	"trees": [
 		{"art": [[797, 798, 799], [773, 774, 775], [781, 782, 783]], "rows": Vector2i(24, 38), "feet": "781 805 765"},
 	],
 }
 const RUSTBORO: Dictionary = {"thing": "553 660", "whole": "544-546 552-554 560 561 563 570 575 583 648-653 656-661"}
-const RUBY_VERDANTURF: Dictionary = {"thing": "912 913", "whole": "904-908 912-914 920 921"}
-const CELADON: Dictionary = {"thing": "717-728", "low": "717-728"}
+const RUBY_VERDANTURF: Dictionary = {
+	"bloom": "518 520-535", "fences": PETALBURG["fences"], "thing": "912 913", "whole": "904-908 912-914 920 921",
+}
+const CELADON: Dictionary = {"thing": "717-728", "low": "717-728", "fences": [[STEEL, {"851": "w e nw", "852": "w e ne"}]]}
 ## By the first eight digits of the MD5 of a tileset's metatiles.
 const TILESETS: Dictionary = {
+	"54d276c8": PETALBURG, "219cbe8b": FRONTIER_WEST, "ed03ed77": FRONTIER_EAST,
+	"833085f3": PALLET, "48820eb9": CERULEAN, "0245e553": VERMILION, "f0f4cf07": LAVENDER,
 	"0e41bc7e": HOENN, "f2cca7dc": HOENN, "a1490ba7": KANTO,
 	"420de675": LAVARIDGE, "2e150779": MOSSDEEP, "90807443": DEWFORD, "dac97522": FORTREE,
 	"1a6a3c75": FALLARBOR, "5a369c98": SOOTOPOLIS, "0957ed81": EVER_GRANDE, "cc58514e": PACIFIDLOG,
@@ -92,7 +140,7 @@ const TILESETS: Dictionary = {
 	"a10fe2ee": KANTO_CAVE, "e6b74521": DEEP_CAVE, "9274aafe": PALE_CAVE, "19dec96c": CANYON,
 	"b7f365cd": CELADON, "6db4b357": FOREST, "68bb05d3": FOREST, "c9691dd1": SAFARI,
 }
-const NAMES: Dictionary = {"flat": 0, "face": 4, "edge": 5, "slope": 6, "tree": 7, "thing": 8, "hung": 9}
+const NAMES: Dictionary = {"flat": 0, "face": 4, "edge": 5, "slope": 6, "tree": 7, "thing": 8, "hung": 9, "bloom": 11}
 
 static var _named: Dictionary = {}
 
@@ -107,6 +155,8 @@ var alone: Dictionary = {}
 var low: Dictionary = {}
 ## What is the thing's from side to side, though some of it has the ground's colours.
 var whole: Dictionary = {}
+## `{id: {style, marks}}` of each cell a fence runs through, for [code]fences.gd[/code].
+var fences: Dictionary = {}
 ## Whether what looks like water is rock, as it does on the sea's floor.
 var dry: bool = false
 
@@ -132,7 +182,16 @@ func _add(table: Dictionary) -> void:
 	for sample: String in table.get("cliffs", []):
 		cliffs.append(numbers(sample))
 	trees.append_array(table.get("trees", []))
+	for built: Array in table.get("fences", []):
+		_add_fence(built[0], built[1])
 	dry = dry or table.get("dry", false)
+
+
+func _add_fence(style: Dictionary, cells: Dictionary) -> void:
+	for ids: String in cells:
+		for id: int in numbers(ids):
+			fences[id] = {"style": style, "marks": (cells[ids] as String).split(" ")}
+			_kinds[id] = _kinds.get(id, NAMES["thing"])
 
 
 ## Which of the plan's kinds a metatile is pinned to, or -1.

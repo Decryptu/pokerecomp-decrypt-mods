@@ -13,7 +13,7 @@ const Ledges: GDScript = preload("ledges.gd")
 const RIM: int = 3
 const OFFSET := Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
 
-enum {GROUND, WATER, GRASS, LEDGE, FACE, EDGE, SLOPE, TREE, THING, HUNG, VOID}
+enum {GROUND, WATER, GRASS, LEDGE, FACE, EDGE, SLOPE, TREE, THING, HUNG, VOID, BLOOM}
 
 const FALLS: int = 0x13
 const PEAK: int = 0x0C
@@ -27,7 +27,7 @@ const DOOR: int = 0x69
 ## and the ground that climbs.
 const REGIONS: Dictionary = {
 	true: {"grass": [0x02, 0xD1], "door": [0x60, DOOR], "slope": [FALLS, 0x2A], "bridge": []},
-	false: {"grass": [0x02, 0x03, 0x22, 0x24, 0x2A], "door": [0x60, DOOR, 0x8D], "slope": [FALLS, 0xD0, 0xD1], "bridge": [0x70, 0x71, 0x72, 0x73]},
+	false: {"grass": [0x02, 0x03, 0x09, 0x22, 0x24, 0x2A], "door": [0x60, DOOR, 0x8D], "slope": [FALLS, 0xD0, 0xD1], "bridge": [0x70, 0x71, 0x72, 0x73]},
 }
 const GROUNDS_MOST: int = 6
 const LAWN: int = 1
@@ -440,7 +440,7 @@ func _find_grounds() -> void:
 			queue.append(at)
 	_spread_grounds(queue)
 	for at: int in ids.size():
-		var under: int = _under(at) if kinds[at] == TREE or kinds[at] == THING else -1
+		var under: int = _under(at) if kinds[at] in [TREE, THING, BLOOM] else -1
 		if under >= 0:
 			grounds[at] = under
 		elif grounds[at] < 0:

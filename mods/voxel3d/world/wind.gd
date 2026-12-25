@@ -47,12 +47,13 @@ __BEND__
 
 void vertex() {
 	// UV2.x is how far up its own clump this row stands, 0 at the root and 1 at
-	// the tip. UV2.y is the clump's own offset within the gust it is standing in.
+	// the tip. UV2.y is the clump's own offset within the gust it is standing in,
+	// and a copy's is its instance's.
 	float up = UV2.x;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// The square: the root is pinned and the travel is in the top of the blade.
 	float lean = up * up;
-	VERTEX.xz += normalize(wind) * bend_at(at.xz, UV2.y) * reach * lean;
+	VERTEX.xz += normalize(wind) * bend_at(at.xz, UV2.y + INSTANCE_CUSTOM.x) * reach * lean;
 	// Whoever is standing in it parts it, radially and by the same square. The
 	// falloff eases out to nothing at the radius so a step does not snap it.
 	vec2 away = at.xz - walker.xy;
