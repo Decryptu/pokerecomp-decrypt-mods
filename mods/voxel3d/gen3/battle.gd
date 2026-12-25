@@ -106,6 +106,7 @@ func _texture_of(picture: Image) -> Texture2D:
 
 func _read_options() -> void:
 	_stage.set_render_scale(int(Options.value(Options.SCALE, Options.default_scale())))
+	_maps.set_distance(int(Options.value(Options.DISTANCE, 0)))
 
 
 func _on_option_changed(id: StringName, _key: StringName, _value: Variant) -> void:

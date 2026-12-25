@@ -18,11 +18,9 @@ const WHEEL_VALUES: Array = [1, -1]
 
 const CAMERA_VALUES: Array = [14.0, 24.0, 50.0, 74.0]
 
-## Generation 3's maps are meshed whole, and the engine draws its battlers where
-## the hardware does, so its battle is seen from one place.
-const NOT_ON_GBA: Array[StringName] = [
-	DISTANCE, Steering.SWING_LEFT, Steering.SWING_RIGHT,
-]
+## The engine draws Generation 3's battlers where the hardware does, so its
+## battle is seen from one place.
+const NOT_ON_GBA: Array[StringName] = [Steering.SWING_LEFT, Steering.SWING_RIGHT]
 
 const REGISTERED: Array[Dictionary] = [
 	{

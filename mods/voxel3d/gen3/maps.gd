@@ -6,12 +6,15 @@ extends RefCounted
 const Builder: GDScript = preload("builder.gd")
 const Slab: GDScript = preload("slab.gd")
 const Outskirts: GDScript = preload("outskirts.gd")
+const Copies: GDScript = preload("copies.gd")
 
 const CELL: float = 16.0
 const WHOLE_USEC: int = 60000000
-const KEPT: int = 10
+const KEPT: int = 12
 ## How far from the player, in cells, a map is built before the screen lights up.
 const SIGHT: int = 12
+## And how near a way out the map behind it is built.
+const AHEAD: int = 8
 const VOID := Color.BLACK
 const SKY := [Color(0.72, 0.86, 0.95), Color(0.33, 0.56, 0.86)]
 
@@ -28,29 +31,35 @@ var _world: Gen3WorldAPI = null
 var _art: Gen3WorldArt = null
 var _slabs: Dictionary = {}
 var _round: Node3D = null
+## The border being laid, for the place of `_round` once whole.
+var _laying: Node3D = null
 var _ringed: Array[Rect2i] = []
-## The map the border was laid from.
 var _ringed_from := PokeWorldAPI.NO_MAP
+var _laid_from := PokeWorldAPI.NO_MAP
 var _seen_revision: int = -1
-## `{map, blocks, builder}` of the one being built.
+var _reach: float = Copies.EVERYWHERE
+## `{map, blocks, builder}` of the one being built, and `ahead` if it is not to stand yet.
 var _work: Dictionary = {}
+var _looked_from := Vector2i.MIN
+## The maps begun ahead since the player came to this one, each begun once.
+var _foreseen: Dictionary = {}
 
 
 func _init(stage: RefCounted) -> void:
 	_stage = stage
 
 
-## Stands the map [param world] is on and tells the rest to follow. One that is
-## walked into stands already; for any other the screen is dark, and what will be
-## seen of its neighbours is built with it.
+## Stands the map [param world] is on. One that is walked into stands already; for
+## any other the screen is dark, and what is seen of its neighbours is built too.
 func stand(world: Gen3WorldAPI, art: Gen3WorldArt) -> void:
 	_world = world
 	_art = art
 	var walked_into: bool = shifts.has(world.map_id())
 	here = world.map_id()
+	_foreseen.clear()
 	_arrange()
 	if not _slabs.has(here) or _slabs[here].blocks != world.grid().blocks:
-		_begin(here, art)
+		_begin(here, art, world.outside())
 		_go_on(WHOLE_USEC)
 	if walked_into:
 		return
@@ -61,12 +70,23 @@ func stand(world: Gen3WorldAPI, art: Gen3WorldArt) -> void:
 		next = _nearest()
 
 
+## Keeps what stands within [param cells] of the player solid, or all of it.
+func set_distance(cells: int) -> void:
+	_reach = Copies.reach_of(cells)
+	for root: Node3D in _slabs.values() + ([_round] if _round != null else []):
+		Copies.set_reach(root, _reach)
+
+
 func slab() -> Node3D:
 	return _slabs.get(here)
 
 
 ## Builds for [param budget] microseconds.
 func advance(budget: int) -> void:
+	if _laying != null:
+		if _laying.step(budget):
+			_wear(_laying)
+		return
 	if _work.is_empty():
 		_find_work()
 	_go_on(budget)
@@ -109,14 +129,17 @@ static func _at_shift(shift: Vector2i) -> Vector3:
 	return Vector3(shift.x, 0.0, shift.y) * CELL
 
 
-func _begin(map: Vector2i, art: Gen3WorldArt) -> void:
+func _begin(map: Vector2i, art: Gen3WorldArt, outside: bool) -> void:
+	if _work.get("map") == map and _work["blocks"] == art.grid.blocks:
+		_work.erase("ahead")
+		return
 	var known: Dictionary = _built.get([_world.data.id, map], {})
 	if not known.is_empty() and known["blocks"] == art.grid.blocks:
 		_work = known.merged({"map": map})
 		return
 	_work = {
 		"map": map, "blocks": art.grid.blocks.duplicate(),
-		"builder": Builder.new(_world.data, art, _world.outside()),
+		"builder": Builder.new(_world.data, art, outside),
 	}
 
 
@@ -124,19 +147,26 @@ func _go_on(budget: int) -> void:
 	if _work.is_empty() or not _work["builder"].step(budget):
 		return
 	var map: Vector2i = _work["map"]
+	_looked_from = Vector2i.MIN
+	_keep(map)
+	if _work.has("ahead"):
+		_work = {}
+		return
 	_drop(map)
 	_slabs[map] = Slab.new(_work["builder"], _work["blocks"], _stage)
+	Copies.set_reach(_slabs[map], _reach)
 	_stage.add_layer(_slabs[map])
-	_keep([_world.data.id, map], _work)
 	_work = {}
 	_place()
 
 
-static func _keep(key: Array, work: Dictionary) -> void:
+func _keep(map: Vector2i) -> void:
+	var key: Array = [_world.data.id, map]
 	_built.erase(key)
-	_built[key] = {"blocks": work["blocks"], "builder": work["builder"]}
-	if _built.size() > KEPT:
-		_built.erase(_built.keys()[0])
+	_built[key] = {"blocks": _work["blocks"], "builder": _work["builder"]}
+	for old: Array in _built.keys():
+		if _built.size() > KEPT and not (old[0] == key[0] and shifts.has(old[1])):
+			_built.erase(old)
 
 
 func _drop(map: Vector2i) -> void:
@@ -151,17 +181,38 @@ func _find_work() -> void:
 	if _world.block_revision != _seen_revision:
 		_seen_revision = _world.block_revision
 		if _slabs[here].blocks != _world.grid().blocks:
-			_begin(here, _art)
+			_begin(here, _art, _world.outside())
 			return
 	if _ring():
 		return
 	var next: Vector2i = _nearest()
 	if next != PokeWorldAPI.NO_MAP:
 		_begin_beside(next)
+	elif _looked_from != _world.player_cell:
+		_looked_from = _world.player_cell
+		_look_ahead()
 
 
-func _begin_beside(map: Vector2i) -> void:
-	_begin(map, Gen3WorldArt.of(Gen3MapGrid.open(_world.data, map.x, map.y)))
+func _begin_beside(map: Vector2i, outside: bool = _world.outside()) -> void:
+	_begin(map, Gen3WorldArt.of(Gen3MapGrid.open(_world.data, map.x, map.y)), outside)
+
+
+## Begins what is behind the nearest way out, to stand there as the player comes through.
+func _look_ahead() -> void:
+	var out := PokeWorldAPI.NO_MAP
+	var least: int = AHEAD
+	for row: Dictionary in _world.data.world_map_events(here.x, here.y).get("warps", []):
+		var map := Vector2i(int(row["group"]), int(row["number"]))
+		var away: Vector2i = (Vector2i(int(row["x"]), int(row["y"])) - _world.player_cell).abs()
+		var known: bool = _foreseen.has(map) or _built.has([_world.data.id, map]) or _world.data.world_map_header(map.x, map.y).is_empty()
+		if maxi(away.x, away.y) <= least and not known:
+			least = maxi(away.x, away.y)
+			out = map
+	if out != PokeWorldAPI.NO_MAP:
+		var kind: int = int(_world.data.world_map_header(out.x, out.y)["map_type"])
+		_begin_beside(out, kind in Gen3FieldInput.OUTDOOR_SURFACE_MAP_TYPES)
+		_work["ahead"] = true
+		_foreseen[out] = true
 
 
 ## The map round this one nearest to the player that does not stand yet.
@@ -193,11 +244,22 @@ func _ring() -> bool:
 	if holes == _ringed:
 		return false
 	_ringed = holes
-	_ringed_from = here
+	if holes.is_empty():
+		_wear(null)
+	else:
+		_laying = Outskirts.new(_world.data, _world.grid(), slab().plan.tiles.ground_ids(), holes, _stage)
+		_laid_from = here
+	return true
+
+
+## Puts [param border] round the maps in place of the one there.
+func _wear(border: Node3D) -> void:
 	if _round != null:
 		_round.queue_free()
-		_round = null
-	if not holes.is_empty():
-		_round = Outskirts.new(_world.data, _world.grid(), slab().plan.tiles.ground_ids(), holes, _stage)
-		_stage.add_layer(_round)
-	return true
+	_round = border
+	_laying = null
+	_ringed_from = _laid_from
+	if border != null:
+		Copies.set_reach(border, _reach)
+		_stage.add_layer(border)
+		_place()

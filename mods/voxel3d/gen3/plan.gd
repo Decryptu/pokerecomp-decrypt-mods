@@ -13,7 +13,7 @@ const Ledges: GDScript = preload("ledges.gd")
 const RIM: int = 3
 const OFFSET := Vector2i.ONE * Gen3MapGrid.MAP_OFFSET
 
-enum {GROUND, WATER, GRASS, LEDGE, FACE, EDGE, SLOPE, TREE, THING, HUNG, VOID}
+enum {GROUND, WATER, GRASS, LEDGE, FACE, EDGE, SLOPE, TREE, THING, HUNG, VOID, BLOOM}
 
 const FALLS: int = 0x13
 const PEAK: int = 0x0C
@@ -27,14 +27,15 @@ const DOOR: int = 0x69
 ## and the ground that climbs.
 const REGIONS: Dictionary = {
 	true: {"grass": [0x02, 0xD1], "door": [0x60, DOOR], "slope": [FALLS, 0x2A], "bridge": []},
-	false: {"grass": [0x02, 0x03, 0x22, 0x24, 0x2A], "door": [0x60, DOOR, 0x8D], "slope": [FALLS, 0xD0, 0xD1], "bridge": [0x70, 0x71, 0x72, 0x73]},
+	false: {"grass": [0x02, 0x03, 0x09, 0x22, 0x24, 0x2A], "door": [0x60, DOOR, 0x8D], "slope": [FALLS, 0xD0, 0xD1], "bridge": [0x70, 0x71, 0x72, 0x73]},
 }
 const GROUNDS_MOST: int = 6
 const LAWN: int = 1
 const WATERS_MOST: int = 1
 const GROUND_LEAST: int = 5
 const THING_LEAST: int = 24
-const IDS_A_TURN: int = 24
+const IDS_A_TURN: int = 8
+const ROWS_A_TURN: int = 8
 const BOULDER := Vector2i(2, 2)
 
 var size := Vector2i.ZERO
@@ -56,40 +57,58 @@ var marks: RefCounted = null
 var tiles: RefCounted = null
 
 var _data: GameData = null
+var _plains: Array[int] = []
 var _region: Dictionary = {}
 var _boulders: Dictionary = {}
+## Held no longer than it sorts, for it holds the plan.
+var _isles: RefCounted = null
 
 
 ## [param plains] are the grounds, for a map too small to tell them by.
 func _init(data: GameData, grid: Gen3MapGrid, pixels: RefCounted, open_air: bool, plains: Array[int] = []) -> void:
 	_data = data
+	_plains = plains
 	_region = REGIONS[Gen3FieldInput.ENGINES[data.id] == &"firered"]
 	tiles = pixels
 	outside = open_air
 	pins = Pins.new(grid)
 	size = Vector2i(grid.layout_width, grid.layout_height) + Vector2i.ONE * RIM * 2
 	_read(grid)
-	tiles.set_waters(_plain_waters(), pins.dry)
-	tiles.set_ground(_plain_grounds() if plains.is_empty() else plains)
-	tiles.set_whole(pins.whole)
 
 
 ## What is left to do before the plan is whole, in turns short enough for a frame.
 func steps() -> Array[Callable]:
-	var out: Array[Callable] = []
+	var out: Array[Callable] = [_tell_waters, _tell_grounds]
 	var used: Array = _used()
 	for from: int in range(0, used.size(), IDS_A_TURN):
 		out.append(_look_at.bind(used.slice(from, from + IDS_A_TURN)))
-	out.append_array([_sort, _find_trees, _turn_sides, _find_ramps, _drop_strips, _bare_treetops] as Array[Callable])
+	out.append(_mark)
+	out.append_array(_by_rows(_sort))
+	out.append_array([_find_trees, _turn_sides, _find_ramps, _drop_strips, _bare_treetops] as Array[Callable])
 	out.append(func() -> void: Ledges.find(self))
-	out.append(func() -> void: Isles.find(self, _boulders))
+	_isles = Isles.new(self, _boulders)
+	out.append_array(_isles.steps())
+	out.append(func() -> void: _isles = null)
 	out.append_array([_land_rims, _find_grounds] as Array[Callable])
+	out.append_array(_by_rows(_find_unders))
 	return out
 
 
-func finish() -> void:
-	for turn: Callable in steps():
-		turn.call()
+## [param turn] for some rows of cells at a time.
+func _by_rows(turn: Callable) -> Array[Callable]:
+	var out: Array[Callable] = []
+	for from: int in range(0, ids.size(), size.x * ROWS_A_TURN):
+		out.append(turn.bind(range(from, mini(from + size.x * ROWS_A_TURN, ids.size()))))
+	return out
+
+
+func _tell_waters() -> void:
+	tiles.set_waters(_plain_waters(), pins.dry)
+
+
+func _tell_grounds() -> void:
+	tiles.set_ground(_plain_grounds() if _plains.is_empty() else _plains)
+	tiles.set_whole(pins.whole)
 
 
 func _used() -> Array:
@@ -104,9 +123,12 @@ func _look_at(some: Array) -> void:
 		tiles.look(id)
 
 
-func _sort() -> void:
+func _mark() -> void:
 	marks = Marks.new(tiles, pins)
-	for at: int in ids.size():
+
+
+func _sort(cells: Array) -> void:
+	for at: int in cells:
 		kinds[at] = _kind(at)
 
 
@@ -439,8 +461,11 @@ func _find_grounds() -> void:
 			grounds[at] = ids[at]
 			queue.append(at)
 	_spread_grounds(queue)
-	for at: int in ids.size():
-		var under: int = _under(at) if kinds[at] == TREE or kinds[at] == THING else -1
+
+
+func _find_unders(cells: Array) -> void:
+	for at: int in cells:
+		var under: int = _under(at) if kinds[at] in [TREE, THING, BLOOM] else -1
 		if under >= 0:
 			grounds[at] = under
 		elif grounds[at] < 0:

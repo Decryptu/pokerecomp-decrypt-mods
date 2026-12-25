@@ -49,6 +49,9 @@ var _blank := PackedInt32Array()
 var _kinds: Dictionary = {}
 var _ground: Array[PackedInt32Array] = []
 var _ground_ids: Array[int] = []
+## `{word: true}` of each ground, and the colour the most of it is.
+var _worn: Array[Dictionary] = []
+var _lawns := PackedInt32Array()
 var _tones: Dictionary = {}
 var _grounds: Dictionary = {}
 var _hues := PackedFloat32Array()
@@ -61,6 +64,8 @@ var _dry_floor: bool = false
 var _waters: Dictionary = {}
 var _wets: Dictionary = {}
 var _dotted: Dictionary = {}
+var _striped: Dictionary = {}
+var _states: Dictionary = {}
 var _hangs: Dictionary = {}
 var _joined: Dictionary = {}
 var _whole: Dictionary = {}
@@ -82,14 +87,19 @@ func set_ground(ids: Array[int]) -> void:
 	_looks.clear()
 	_ground_ids = ids
 	_ground.clear()
+	_worn.clear()
+	_lawns.clear()
 	_tones.clear()
 	_grounds.clear()
 	_hues.clear()
 	for id: int in ids:
 		var words: PackedInt32Array = _base_of(id, _art.layers(id))
 		_ground.append(words)
+		_lawns.append(_most_worn(words))
+		_worn.append({})
 		var hue: float = 0.0
 		for word: int in words:
+			_worn[-1][word] = true
 			_tones[word] = true
 			hue += color(word).h
 		_hues.append(hue / AREA)
@@ -111,6 +121,14 @@ func forget(ids: Dictionary, art: Gen3WorldArt) -> void:
 	_art = art
 	for id: int in ids:
 		_looks.erase(id)
+		_states.erase(id)
+
+
+## What tells a metatile's art as it is now from what it was.
+func state(id: int) -> int:
+	if not _states.has(id):
+		_states[id] = hash(_art.layers(id).map(func(layer: Variant) -> Variant: return layer.get_data() if layer != null else null))
+	return _states[id]
 
 
 func is_ground(id: int) -> bool:
@@ -134,7 +152,7 @@ func _match_ground(shown: Look) -> int:
 	for at: int in _ground.size():
 		var same: int = 0
 		for pixel: int in AREA:
-			if shown.thing[pixel] == 0 and _ground[at].has(shown.drawn[pixel]):
+			if shown.thing[pixel] == 0 and _worn[at].has(shown.drawn[pixel]):
 				same += 2 if _ground[at][pixel] == shown.drawn[pixel] else 1
 		if same > most:
 			most = same
@@ -260,7 +278,13 @@ func ground_ids() -> Array[int]:
 ## Whether a metatile is drawn as steps are: each row of one colour, and the
 ## colour changing from row to row.
 func is_striped(id: int) -> bool:
-	var words: PackedInt32Array = look(id).drawn
+	if not _striped.has(id):
+		var layers: Array = _art.layers(id)
+		_striped[id] = _reads_striped(merged(_base_of(id, layers), _over_of(id, layers)))
+	return _striped[id]
+
+
+static func _reads_striped(words: PackedInt32Array) -> bool:
 	var even: int = 0
 	var turns: int = 0
 	var last: int = 0
@@ -391,23 +415,21 @@ static func _swells(widths: PackedInt32Array, middle: int) -> bool:
 ## from its edges, in the one colour the ground is most of.
 func blade_mask(id: int) -> PackedByteArray:
 	var words: PackedInt32Array = look(id).full
-	var plain: int = _most_worn(_ground[0])
+	var plain: int = _lawn_of(words)
 	var out := PackedByteArray()
 	out.resize(AREA)
-	out.fill(1)
-	var queue := PackedInt32Array()
 	for at: int in AREA:
-		if words[at] == plain and _beside[at].size() < 4:
-			out[at] = 0
-			queue.append(at)
-	var head: int = 0
-	while head < queue.size():
-		for next: int in _beside[queue[head]]:
-			if out[next] == 1 and words[next] == plain:
-				out[next] = 0
-				queue.append(next)
-		head += 1
+		out[at] = 0 if words[at] == plain else 1
 	return out
+
+
+## The colour of the ground a drawing is mostly on.
+func _lawn_of(words: PackedInt32Array) -> int:
+	var best: int = 0
+	for worn: int in _lawns:
+		if words.count(worn) > words.count(best):
+			best = worn
+	return best
 
 
 static func _most_worn(words: PackedInt32Array) -> int:

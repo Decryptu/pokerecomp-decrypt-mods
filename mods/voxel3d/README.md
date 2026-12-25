@@ -55,17 +55,23 @@ the rest.
 - **What stands on it.** The drawings that touch are one thing. A building folds
   along its eave: the wall rows upright, the rows over them laid back as the roof.
   A tree, a bush or a boulder is one mesh turned from its own drawing and stamped
-  wherever that drawing stands. A sign, a fence or a lamp is cut out along its
-  outline and stood up thick.
+  wherever that drawing stands. A sign or a lamp is cut out along its outline and
+  stood up thick.
+- **Grass, flowers and fences.** `gen3/plants.gd` cuts the tufts of a grass
+  metatile, and each flower of a flower bed, along their outline and stands them
+  up with a body, moving in the wind and parting round whoever walks through. A
+  fence is posts and rails: `gen3/pins.gd` says which way it runs through each
+  cell, and `gen3/fences.gd` builds it.
 - **Past the edge.** The maps that touch this one are built the same way, a slice
   of a frame at a time, and the map's own border blocks are laid round them all.
+  Then the map behind the nearest door is built, before anyone opens it.
 
 A battle stands on the map it began on, on open ground near where it began, or in
 the grass if there is nothing else, which is cut low so nobody is lost in it. The
 engine draws the battlers, their boxes and the attacks over the view, just where
 the hardware does, and the camera is solved to have the ground lie under their
-feet. So that camera cannot be steered, and SWING is not among the controls. Nor
-is DISTANCE among the settings: these maps are meshed whole.
+feet. So that camera cannot be steered, and SWING is not among the controls. A
+map is meshed whole, so DISTANCE is how far out its trees and grass stay solid.
 
 The rest of this page is about the Game Boy's maps where it speaks of tiles,
 pins and painted houses, and about both kinds where it speaks of the stage.
@@ -108,9 +114,8 @@ Movement and interaction keys stay with the game; movement remains grid based.
 
 ## Settings
 
-Five rows, or four without DISTANCE on Generation III, in the start menu's MODS
-entry and on the mod's page in the launcher, all from one registration in
-`options.gd`. Values are per installation, not per save: a draw distance must not
+Five rows in the start menu's MODS entry and on the mod's page in the launcher,
+all from one registration in `options.gd`. Values are per installation, not per save: a draw distance must not
 change when a slot is loaded.
 
 | Setting | Rungs | Does |
@@ -1141,6 +1146,9 @@ gen3/builder.gd      map -> meshes: plan.gd, relief.gd, things.gd, ground.gd
 gen3/tiles.gd        a tileset pair's metatiles as pixels, and what is drawn on them
 gen3/pins.gd         the rock and the trees of a tileset; marks.gd knows the rest by it
 gen3/isles.gd        the rocks and islets of the sea; shore.gd, how far its bank is
+gen3/plants.gd       the tall grass and the flowers, puff.gd one of them as a mesh
+gen3/fences.gd       posts and rails, where pins.gd says a fence runs
+gen3/copies.gd       one mesh stamped in many places, flat past DISTANCE
 gen3/things.gd       drawing.gd, bulk.gd, eaves.gd and folds.gd stand a building up,
                      cutout.gd a sign, crown.gd and trees.gd a tree
 gen3/sheet.gd        the one picture a map's meshes are cut from
