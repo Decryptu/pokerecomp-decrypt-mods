@@ -3,16 +3,20 @@
 The first three generations give you nothing for completing the Pokedex but a
 diploma. This mod has the GAME designer hand you a Shiny Charm with it, like the
 later games. While the charm is in your bag, wild Pokemon are three times more
-likely to be shiny. It runs on all eleven cartridges.
+likely to be shiny. It runs on all sixteen cartridges.
 
 ## Getting it
 
 Complete the Pokedex, go to the top floor of the Celadon Condominiums (the
 Celadon Mansion on Red, Blue and Yellow, the COVE LILY MOTEL in Lilycove on Ruby,
-Sapphire and Emerald) and talk to the GAME designer. He shows the diploma as
+Sapphire and Emerald, the west house of the Hotel Grand Lake on Diamond, Pearl and
+Platinum) and talk to the GAME designer. He shows the diploma as
 usual, then gives you the charm with the normal fanfare and
 `<PLAYER> received SHINY CHARM!` box. It goes in the KEY ITEMS pocket, or in the
 one bag Generation I has.
+
+Sinnoh's first diploma is for the Pokemon seen, so there the charm waits for the
+National one.
 
 The diploma script and its Pokedex check are the cartridge's own, so what counts
 as a complete Pokedex has not changed. A save that completed its dex before the

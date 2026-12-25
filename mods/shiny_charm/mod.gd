@@ -33,6 +33,6 @@ func _on_world_event(event: Dictionary) -> void:
 		return
 	if StringName((request as Dictionary).get("kind", &"")) != &"diploma_requested":
 		return
-	if _host == null or Charm.is_held(_host):
+	if _host == null or Charm.is_held(_host) or not Charm.is_earned(_host, request):
 		return
 	_host.request_item_gift(Charm.number(_host), 1)

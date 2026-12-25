@@ -2,7 +2,7 @@
   "id": "catch_combo",
   "name": "Catch Combo",
   "version": "0.3.0",
-  "api_version": 61,
+  "api_version": 63,
   "entry": "mod.gd",
   "games": [
     "red",

@@ -2,7 +2,7 @@
   "id": "linking_cord",
   "name": "Linking Cord",
   "version": "0.3.0",
-  "api_version": 61,
+  "api_version": 63,
   "entry": "mod.gd",
   "games": [
     "red",
