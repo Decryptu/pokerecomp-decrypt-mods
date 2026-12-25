@@ -16,6 +16,7 @@ const Fences: GDScript = preload("fences.gd")
 const Quads: GDScript = preload("../shape/quads.gd")
 
 const CHUNK_ROWS: int = 16
+const CELLS_A_TURN: int = 8
 
 var sheet: RefCounted = null
 var relief: RefCounted = null
@@ -45,24 +46,31 @@ func _init(data: GameData, art: Gen3WorldArt, outside: bool) -> void:
 	_outside = outside
 	_tiles = Tiles.new(art)
 	sheet = Sheet.new()
-	_steps = [_read, _lift, _sort]
+	_steps = [_read, _lift, _sort, _queue]
 
 
 ## Works for [param budget] microseconds and answers whether the map is whole.
 func step(budget: int) -> bool:
+	return work(_steps, budget)
+
+
+## Takes what is first in [param steps] until [param budget] is spent, and answers
+## whether none is left.
+static func work(steps: Array[Callable], budget: int) -> bool:
 	var end: int = Time.get_ticks_usec() + budget
-	while not _steps.is_empty() and Time.get_ticks_usec() < end:
-		(_steps.pop_front() as Callable).call()
-	return _steps.is_empty()
+	while not steps.is_empty() and Time.get_ticks_usec() < end:
+		(steps.pop_front() as Callable).call()
+	return steps.is_empty()
 
 
 func _read() -> void:
 	plan = Plan.new(_data, _grid, _tiles, _outside)
-	_steps = plan.steps() + _steps
+	_steps.assign(plan.steps() + _steps)
 
 
 func _lift() -> void:
 	relief = Relief.new(plan)
+	_steps.assign(relief.steps() + _steps)
 
 
 func _sort() -> void:
@@ -70,11 +78,16 @@ func _sort() -> void:
 	_things = Things.new(plan, relief, sheet, _solid, models)
 	_plants = Plants.new(plan, relief, sheet)
 	_fences = Fences.new(_solid, plan, relief, sheet)
+	_steps.assign(_things.steps() + _steps)
+
+
+func _queue() -> void:
 	for group: Dictionary in _things.groups:
 		if not _is_outer(group["box"]):
 			_steps.append(_things.emit.bind(group))
 	for row: int in _grid.layout_height:
-		_steps.append(_row.bind(row))
+		for from: int in range(0, _grid.layout_width, CELLS_A_TURN):
+			_steps.append(_cells.bind(row, from))
 	_steps.append(_finish)
 
 
@@ -84,10 +97,10 @@ func _is_outer(box: Rect2i) -> bool:
 
 
 @warning_ignore("integer_division")
-func _row(row: int) -> void:
+func _cells(row: int, from: int) -> void:
 	if row / CHUNK_ROWS >= _grounds.size():
 		_grounds.append(Ground.new(plan, relief, sheet, _things.claimed))
-	for column: int in _grid.layout_width:
+	for column: int in range(from, mini(from + CELLS_A_TURN, _grid.layout_width)):
 		var at: int = plan.index(Vector2i(column, row))
 		_grounds[-1].cell(at)
 		Trees.stand(models, plan, relief, at)

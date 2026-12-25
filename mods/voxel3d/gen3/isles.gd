@@ -19,19 +19,18 @@ var _rocks: Dictionary = {}
 var _drawings: Dictionary = {}
 
 
-## Sorts the cells of [param plan] that [param boulders] and islets take.
-static func find(plan: RefCounted, boulders: Dictionary) -> void:
-	new(plan, boulders)._sort()
-
-
 func _init(plan: RefCounted, boulders: Dictionary) -> void:
 	_plan = plan
 	_tiles = plan.tiles
 	_rocks = boulders
 
 
-func _sort() -> void:
-	_flood()
+## What sorts the cells of the plan that its boulders and islets take.
+func steps() -> Array[Callable]:
+	return [_flood, _sort_boulders, _sort_islets, _stand_all]
+
+
+func _sort_boulders() -> void:
 	for found: PackedInt32Array in _plan.gathered(func(at: int) -> bool: return _rocks.has(at)):
 		if Array(found).any(_is_ashore):
 			_mark(found, _plan.WATER)
@@ -39,9 +38,15 @@ func _sort() -> void:
 			_mark(found, _plan.TREE)
 		else:
 			_leave(found)
+
+
+func _sort_islets() -> void:
 	for found: PackedInt32Array in _plan.gathered(_is_islet, _plan.joins):
 		if Array(found).all(_is_afloat) and Array(found).any(_is_ashore):
 			_float(found)
+
+
+func _stand_all() -> void:
 	for at: int in _rocks:
 		if not _goes_on(at, -1) and not _goes_on(at, _plan.size.x):
 			_stand(at)

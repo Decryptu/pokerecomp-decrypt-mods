@@ -103,9 +103,7 @@ func set_world(world: RefCounted, art: RefCounted = null) -> void:
 func refresh_animation() -> void:
 	if _art == null or not _maps.slab() != null:
 		return
-	var changed: PackedInt32Array = _art.take_changed()
-	if not changed.is_empty():
-		_maps.slab().redraw(changed, _art)
+	_maps.slab().redraw(_art.take_changed(), _art)
 	_maps.slab().swing(_art)
 
 

@@ -31,16 +31,27 @@ var _sizes := PackedInt32Array()
 var _elevations := PackedInt32Array()
 var _heights := PackedFloat32Array()
 var _corners := PackedFloat32Array()
+var _votes: Dictionary = {}
 
 
 func _init(plan: RefCounted) -> void:
 	_plan = plan
 	_wide = plan.size.x
 	_high = plan.size.y
-	_find_regions()
-	_join_strays()
-	_solve(_votes())
-	_set_corners()
+
+
+## What finds the heights, in turns short enough for a frame.
+func steps() -> Array[Callable]:
+	return [_find_regions, _join_strays, _tally, _lift, _set_corners]
+
+
+func _tally() -> void:
+	_votes = _count_votes()
+
+
+func _lift() -> void:
+	_solve(_votes)
+	_votes = {}
 
 
 ## The heights of a cell's corners: north-west, north-east, south-west, south-east.
@@ -157,7 +168,7 @@ func _reach_strays(queue: PackedInt32Array) -> void:
 ## `{pair: {height: votes}}`, a pair being two regions and the height how much
 ## higher the first lies: from every column of rock between them, and from every
 ## place they touch or a ledge is all there is between them.
-func _votes() -> Dictionary:
+func _count_votes() -> Dictionary:
 	var out: Dictionary = {}
 	for x: int in _wide:
 		var y: int = 1

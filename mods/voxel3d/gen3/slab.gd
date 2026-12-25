@@ -9,6 +9,7 @@ const Relief: GDScript = preload("relief.gd")
 const Shore: GDScript = preload("shore.gd")
 
 const CELL: float = 16.0
+const REDRAW_USEC: int = 3000
 
 var plan: RefCounted = null
 var relief: RefCounted = null
@@ -67,12 +68,13 @@ func height_at(cells: Vector2) -> float:
 	return Relief.height_in(relief.corners(at), cells.x - cell.x, cells.y - cell.y)
 
 
-## The pictures of the metatiles that moved, from the map's art as it is now.
+## The pictures of the metatiles that moved, from the map's art as it is now, and
+## those still to do from the last time.
 func redraw(changed: PackedInt32Array, art: Gen3WorldArt) -> void:
 	var drawn: Dictionary = {}
 	for id: int in changed:
 		drawn[id] = true
-	if _sheet.redraw(drawn, plan.tiles, art):
+	if _sheet.redraw(drawn, plan.tiles, art, REDRAW_USEC):
 		_sheet.refresh()
 
 
