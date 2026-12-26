@@ -2,7 +2,7 @@
   "id": "linking_cord",
   "name": "Linking Cord",
   "version": "0.3.0",
-  "api_version": 61,
+  "api_version": 63,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -15,7 +15,12 @@
     "sapphire",
     "emerald",
     "firered",
-    "leafgreen"
+    "leafgreen",
+    "diamond",
+    "pearl",
+    "platinum",
+    "heartgold",
+    "soulsilver"
   ],
   "description": "An item that evolves trade-only Pokemon without trading. Sold on the second floor of Goldenrod Dept Store, the fourth floor of Celadon Dept Store and the third floor of Lilycove Dept Store."
 }

@@ -1,6 +1,7 @@
 extends RefCounted
 
-## The Game Boy Advance's lists: a region's own rows, then the shared ones.
+## From Generation III on: a region's own rows, then the shared ones. HeartGold and
+## SoulSilver keep Johto's, with the larger Pokédex of their time.
 
 const GYMS: Dictionary = {
 	&"hoenn": [
@@ -15,22 +16,41 @@ const GYMS: Dictionary = {
 		["SOULBADGE", "BEAT KOGA"], ["MARSHBADGE", "BEAT SABRINA"],
 		["VOLCANOBADGE", "BEAT BLAINE"], ["EARTHBADGE", "BEAT GIOVANNI"],
 	],
+	&"sinnoh": [
+		["COAL BADGE", "BEAT ROARK"], ["FOREST BADGE", "BEAT GARDENIA"],
+		["COBBLE BADGE", "BEAT MAYLENE"], ["FEN BADGE", "BEAT WAKE"],
+		["RELIC BADGE", "BEAT FANTINA"], ["MINE BADGE", "BEAT BYRON"],
+		["ICICLE BADGE", "BEAT CANDICE"], ["BEACON BADGE", "BEAT VOLKNER"],
+	],
 }
 const JUAN: String = "BEAT JUAN"
 const LAST_BADGE: int = 7
 const ALL_BADGES: int = 0xFF
 
-const FULL_DEX: int = 386
 const LATIOS: int = 381
 const JIRACHI: int = 385
 const RAYQUAZA: int = 384
 const MEW: int = 151
 const LUGIA: int = 249
+const GIRATINA: int = 487
+const ARCEUS: int = 493
+const HO_OH: int = 250
 
 ## What the diploma asks for, the regional legends left out.
 const REGIONS: Dictionary = {
 	&"hoenn": {"name": "HOENN", "dex": 200, "icon": RAYQUAZA},
 	&"kanto": {"name": "KANTO", "dex": 150, "icon": MEW},
+	&"sinnoh": {"name": "SINNOH", "dex": 150, "icon": GIRATINA},
+	&"johto": {"name": "JOHTO", "dex": 254, "icon": HO_OH},
+}
+const PLATINUM_DEX: int = 210
+
+const JOHTO: Array[StringName] = [RomRegistry.HEARTGOLD, RomRegistry.SOULSILVER]
+const NOT_IN_JOHTO: Array[StringName] = [&"pokedex", &"unown"] ## Counted anew, or that the run does not tell.
+const REGION_OF: Dictionary = {
+	RomRegistry.FIRERED: &"kanto", RomRegistry.LEAFGREEN: &"kanto",
+	RomRegistry.DIAMOND: &"sinnoh", RomRegistry.PEARL: &"sinnoh", RomRegistry.PLATINUM: &"sinnoh",
+	RomRegistry.HEARTGOLD: &"johto", RomRegistry.SOULSILVER: &"johto",
 }
 
 const SYMBOLS: Array[Dictionary] = [
@@ -51,7 +71,7 @@ const SHARED: Array[StringName] = [
 
 
 static func region(game: StringName) -> StringName:
-	return &"kanto" if game in [RomRegistry.FIRERED, RomRegistry.LEAFGREEN] else &"hoenn"
+	return REGION_OF.get(game, &"hoenn")
 
 
 static func rows(every: Array[Dictionary], game: StringName) -> Array[Dictionary]:
@@ -59,7 +79,7 @@ static func rows(every: Array[Dictionary], game: StringName) -> Array[Dictionary
 	for row: Dictionary in every:
 		if StringName(row["id"]) in SHARED:
 			out.append(row)
-	out.append_array(_dex(REGIONS[region(game)]))
+	out.append_array(dex(game))
 	if game == RomRegistry.EMERALD:
 		out.append_array(SYMBOLS)
 	return out
@@ -85,11 +105,14 @@ static func _badges(game: StringName) -> Array[Dictionary]:
 	return out
 
 
-static func _dex(place: Dictionary) -> Array[Dictionary]:
+static func dex(game: StringName) -> Array[Dictionary]:
+	var place: Dictionary = REGIONS[region(game)]
+	var wanted: int = PLATINUM_DEX if game == RomRegistry.PLATINUM else int(place["dex"])
+	var last: int = ARCEUS if RomRegistry.generation_for(game) == RomRegistry.GEN4 else JIRACHI + 1
 	return [
 		{
 			"id": &"regional_dex", "name": "%s DEX" % place["name"],
-			"detail": "%d CAUGHT" % place["dex"], "rule": &"regional", "at": place["dex"],
+			"detail": "%d CAUGHT" % wanted, "rule": &"regional", "at": wanted,
 			"icon": {"species": place["icon"]}, "sound": &"key_item",
 		},
 		{
@@ -98,8 +121,8 @@ static func _dex(place: Dictionary) -> Array[Dictionary]:
 			"icon": {"species": LUGIA}, "sound": &"key_item",
 		},
 		{
-			"id": &"pokedex", "name": "POK\u00e9DEX", "detail": "ALL %d CAUGHT" % FULL_DEX,
-			"rule": &"caught", "at": FULL_DEX,
-			"icon": {"species": JIRACHI}, "sound": &"key_item",
+			"id": &"pokedex", "name": "POK\u00e9DEX", "detail": "ALL %d CAUGHT" % last,
+			"rule": &"caught", "at": last,
+			"icon": {"species": ARCEUS if last == ARCEUS else JIRACHI}, "sound": &"key_item",
 		},
 	]

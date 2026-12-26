@@ -15,7 +15,7 @@ func register(host: Gen2ModHost, manifest: PokeModManifest) -> void:
 		"pocket": &"key",
 		"field_menu": Gen2WorldPack.ITEMMENU_NOUSE,
 		"permissions": Gen2WorldPack.CANT_SELECT | Gen2WorldPack.CANT_TOSS,
-		"icon": Charm.STAR_PIECE,
+		"icon": int(Charm.STAR_PIECE.get(host.generation(), 0)),
 	})
 	_policy = Policy.new(host)
 	host.register_shiny_rolls(manifest.id, _policy)
@@ -33,6 +33,6 @@ func _on_world_event(event: Dictionary) -> void:
 		return
 	if StringName((request as Dictionary).get("kind", &"")) != &"diploma_requested":
 		return
-	if _host == null or Charm.is_held(_host):
+	if _host == null or Charm.is_held(_host) or not Charm.is_earned(_host, request):
 		return
 	_host.request_item_gift(Charm.number(_host), 1)

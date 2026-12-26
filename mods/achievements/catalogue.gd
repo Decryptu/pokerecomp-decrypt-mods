@@ -272,13 +272,15 @@ static func holds(row: Dictionary, progress: Dictionary) -> bool:
 
 
 static func rows(generation: int, game: StringName) -> Array[Dictionary]:
-	if generation == RomRegistry.GEN3:
+	if generation == RomRegistry.GEN3 or generation == RomRegistry.GEN4 and game not in Advance.JOHTO:
 		return Advance.rows(ROWS, game)
 	var out: Array[Dictionary] = []
 	for row: Dictionary in ROWS:
 		var built: Dictionary = _on(row, generation)
-		if not built.is_empty():
+		if not built.is_empty() and (generation != RomRegistry.GEN4 or StringName(built["id"]) not in Advance.NOT_IN_JOHTO):
 			out.append(built)
+	if generation == RomRegistry.GEN4:
+		out.append_array(Advance.dex(game))
 	return out
 
 

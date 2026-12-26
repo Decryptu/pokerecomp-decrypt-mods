@@ -580,7 +580,7 @@ static func _move_pools(world: Dictionary) -> Dictionary:
 
 
 static func _lands_early(generation: int, accuracy: int) -> bool:
-	if generation == RomRegistry.GEN3:
+	if generation >= RomRegistry.GEN3:
 		return accuracy == GEN3_SURE_HIT or accuracy >= GEN3_EARLY_ACCURACY_MIN
 	return accuracy >= EARLY_ACCURACY_MIN
 

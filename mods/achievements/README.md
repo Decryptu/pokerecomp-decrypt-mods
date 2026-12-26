@@ -2,7 +2,8 @@
 
 The things a run is remembered by, awarded as you reach them: nineteen on Red,
 Blue and Yellow, thirty on Gold, Silver and Crystal, twenty-one on Ruby, Sapphire,
-FireRed and LeafGreen, and twenty-three on Emerald. A banner over the map says
+FireRed and LeafGreen, twenty-three on Emerald, twenty-one again on Diamond, Pearl
+and Platinum, and thirty-one on HeartGold and SoulSilver. A banner over the map says
 which one you just got, and a page in the start menu says which are left.
 
 ## The thirty, on Johto
@@ -73,6 +74,13 @@ SHINY, RICH, HIGH ROLLER and ONE DAY ask what they ask everywhere else. The rest
 | POKéDEX | All 386 |
 | SILVER SYMBOLS | Emerald: a symbol from each of the seven Frontier Brains |
 | GOLD SYMBOLS | Emerald: all fourteen |
+
+## On Generation IV
+
+Sinnoh has the twenty-one of the generation before it, COAL BADGE to BEACON BADGE,
+SINNOH DEX at 150 or Platinum's 210, and a POKéDEX of all 493. HeartGold and SoulSilver
+keep Johto's list, both regions' badges and RED at the top of MT.SILVER, without
+UNOWN, and count the Pokedex as Sinnoh does: JOHTO DEX at 254, NATIONAL DEX and 493.
 
 ## Every one is a state, not a moment
 
