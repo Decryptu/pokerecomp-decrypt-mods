@@ -2,7 +2,7 @@
   "id": "overworld_encounters",
   "name": "Overworld Encounters",
   "version": "0.7.0",
-  "api_version": 61,
+  "api_version": 63,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -15,7 +15,12 @@
     "sapphire",
     "emerald",
     "firered",
-    "leafgreen"
+    "leafgreen",
+    "diamond",
+    "pearl",
+    "platinum",
+    "heartgold",
+    "soulsilver"
   ],
   "description": "Wild Pokemon walk around on the map instead of appearing during random steps. Up to sixteen per map, taken from that map's own encounter table. Each one leaves after half a minute and another takes its place, so a route keeps rolling new Pokemon while you stand on it. Shinies never leave, and Pokemon with very high DVs glow gold."
 }

@@ -2,7 +2,8 @@
 
 One of your Pokemon out of its ball, walking one cell behind you. It is drawn
 with the cartridge's own party icon for its species, so the mod ships no art. It
-runs on all eleven cartridges.
+runs on the eleven cartridges of the first three generations, and on Diamond, Pearl and
+Platinum. HeartGold and SoulSilver walk one of their own.
 
 ## How it moves
 
@@ -36,7 +37,8 @@ to and is not seen by trainers.
 
 Turn to face it and press A. It looks back, shows the cartridge's own heart for a
 second and plays its cry. Red and Blue have no heart bubble, so it smiles there, and
-Generation III shows the heart of its own emotes.
+Generation III shows the heart of its own emotes. Diamond, Pearl and Platinum have none,
+so it hops.
 
 The turn is the cartridge's own behaviour: the first press in a direction only
 turns you, so you end up facing each other. That branch is on the input path
@@ -113,8 +115,8 @@ ends, standing where it was rather than under you.
 
 A host that drives a registered actor, offers a row in the party submenu, answers
 where the party is and which hidden items a map holds, and takes a cell to pick
-one up, on every cartridge. That is `api_version` 61, the first host that answers all
-of it through one `PokeWorldAPI`, which also says how far a map's cells moved when
+one up, on every cartridge. That is `api_version` 63, the first host that answers all
+of it on Generation IV too, through one `PokeWorldAPI`, which also says how far a map's cells moved when
 you crossed into it and which icon stands for a party slot.
 
 ## How it is drawn
