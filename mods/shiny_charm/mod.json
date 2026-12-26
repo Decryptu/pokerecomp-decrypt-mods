@@ -1,7 +1,7 @@
 {
   "id": "shiny_charm",
   "name": "Shiny Charm",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "api_version": 63,
   "entry": "mod.gd",
   "games": [

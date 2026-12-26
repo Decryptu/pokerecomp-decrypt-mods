@@ -173,9 +173,10 @@ in the game repository first. It is the contract, and it is enforced.
   versions table in `docs/MODS.md`. Raise a mod's value when it uses a newer
   seam.
 - `games` names the cartridges the mod is for, out of `red`, `blue`, `yellow`,
-  `gold`, `silver`, `crystal`, `ruby`, `sapphire`, `emerald`, `firered` and
-  `leafgreen`. The first two generations share the `Gen2*` screens and the third
-  has its own, behind the same seams. Check each seam a mod uses on every
+  `gold`, `silver`, `crystal`, `ruby`, `sapphire`, `emerald`, `firered`,
+  `leafgreen`, `diamond`, `pearl`, `platinum`, `heartgold` and `soulsilver`. The
+  first two generations share the `Gen2*` screens, the third and the fourth have
+  their own, behind the same seams. Check each seam a mod uses on every
   cartridge it names, with a probe and a picture.
 
 ## Writing rules
