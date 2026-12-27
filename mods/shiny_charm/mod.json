@@ -1,7 +1,7 @@
 {
   "id": "shiny_charm",
   "name": "Shiny Charm",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "api_version": 63,
   "entry": "mod.gd",
   "games": [
@@ -22,5 +22,5 @@
     "heartgold",
     "soulsilver"
   ],
-  "description": "Complete the Pokedex, get your diploma from the GAME designer in Celadon or Lilycove, and he hands you a Shiny Charm. While it is in your bag, wild Pokemon are three times more likely to be shiny."
+  "description": "Complete the Pokedex, get your diploma from the GAME designer in Celadon, Lilycove or Sinnoh, and he hands you a Shiny Charm. While it is in your bag, wild Pokemon are three times more likely to be shiny."
 }

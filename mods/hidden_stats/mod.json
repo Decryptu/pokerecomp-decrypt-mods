@@ -1,7 +1,7 @@
 {
   "id": "hidden_stats",
   "name": "Hidden Stats",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "api_version": 63,
   "entry": "mod.gd",
   "games": [
@@ -22,5 +22,5 @@
     "heartgold",
     "soulsilver"
   ],
-  "description": "Adds a page to a Pokemon's stats screen showing its DVs and the stat experience each stat has trained, or its IVs and EVs on Generation III."
+  "description": "Adds a page to a Pokemon's stats screen showing its DVs and the stat experience each stat has trained, or its IVs and EVs from Generation III on."
 }
