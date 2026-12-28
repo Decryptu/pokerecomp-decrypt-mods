@@ -3,7 +3,7 @@ extends RefCounted
 const PRICE: int = 2100
 
 ## From Generation III on items are drawn; the UP-GRADE's chip stands for the cord.
-const UP_GRADE: Dictionary = {RomRegistry.GEN3: 218, RomRegistry.GEN4: 252}
+const UP_GRADE: Dictionary = {RomRegistry.GEN3: 218, RomRegistry.GEN4: 252, RomRegistry.GEN5: 252}
 
 const Shelves := preload("shelves.gd")
 

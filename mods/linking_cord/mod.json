@@ -2,7 +2,7 @@
   "id": "linking_cord",
   "name": "Linking Cord",
   "version": "0.4.0",
-  "api_version": 63,
+  "api_version": 65,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -20,7 +20,11 @@
     "pearl",
     "platinum",
     "heartgold",
-    "soulsilver"
+    "soulsilver",
+    "black",
+    "white",
+    "black2",
+    "white2"
   ],
-  "description": "An item that evolves trade-only Pokemon without trading. Sold on the second floor of Goldenrod Dept Store, the fourth floor of Celadon Dept Store and the third floor of Lilycove Dept Store, and beside the vitamins in Sinnoh and Johto on Generation IV."
+  "description": "An item that evolves trade-only Pokemon without trading. Sold on the second floor of Goldenrod Dept Store, the fourth floor of Celadon Dept Store and the third floor of Lilycove Dept Store, and beside the vitamins from Generation IV on."
 }

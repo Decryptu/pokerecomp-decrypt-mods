@@ -2,7 +2,7 @@
   "id": "randomizer",
   "name": "Randomizer",
   "version": "0.8.0",
-  "api_version": 63,
+  "api_version": 65,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -20,7 +20,11 @@
     "pearl",
     "platinum",
     "heartgold",
-    "soulsilver"
+    "soulsilver",
+    "black",
+    "white",
+    "black2",
+    "white2"
   ],
   "description": "Randomizes a playthrough from a four-digit seed: wild Pokemon, gifts, starters, trades, items, badges, shops, stats, types, movesets, evolutions, moves and trainer teams. Key items and badges are placed where the run can still reach them, and the seed and that placement are saved with the game."
 }

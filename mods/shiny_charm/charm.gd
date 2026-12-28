@@ -4,7 +4,7 @@ extends RefCounted
 const NUMBER_OFFSET: int = 1
 
 ## From Generation III on items are drawn; the STAR PIECE stands for the charm.
-const STAR_PIECE: Dictionary = {RomRegistry.GEN3: 109, RomRegistry.GEN4: 91}
+const STAR_PIECE: Dictionary = {RomRegistry.GEN3: 109, RomRegistry.GEN4: 91, RomRegistry.GEN5: 91}
 
 const SINNOH: Array[StringName] = [RomRegistry.DIAMOND, RomRegistry.PEARL, RomRegistry.PLATINUM]
 const REGIONAL: int = 0

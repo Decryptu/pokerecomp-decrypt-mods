@@ -1,6 +1,6 @@
 # Quality of Life
 
-Small conveniences from later Pokemon games, fitted to all sixteen cartridges.
+Small conveniences from later Pokemon games, fitted to all twenty cartridges.
 Every feature has its own setting, and nothing is on until you turn it on.
 
 ## Features
@@ -110,5 +110,5 @@ paths. The battle provider gets
 read-only state and returns only text and 8x8 tiles on the cartridge grid, plus a
 host-owned background where black text would otherwise be unreadable. The Repel
 provider is handed the cartridge's own Repel table, so the mod names no item. It
-needs `api_version` 63, the first host that reads all of these on Generation IV
+needs `api_version` 65, the first host that reads all of these on Generation V
 and says where on the move list a mark goes.

@@ -4,7 +4,7 @@ One more page on a Pokemon's stats screen, showing the two numbers the first
 three generations keep and never display: the DVs it was born with, and the stat
 experience it has trained, which are IVs and EVs from Generation III on. The third
 page on Red, Blue and Yellow, the fourth on Gold, Silver and Crystal, and the last of
-the summary on the later ten.
+the summary on the later fourteen.
 
 ## The page
 
@@ -41,7 +41,7 @@ lower half, so the page is not offered there.
 ## From Generation III on
 
 **IVs AND EVs** comes after the summary's own pages, reached with RIGHT, in a
-window beside the Pokemon. On Generation IV it is a screen of its own between the
+window beside the Pokemon. From Generation IV on it is a screen of its own between the
 summary's last page and its first, so LEFT from the first reaches it too.
 
 ```
