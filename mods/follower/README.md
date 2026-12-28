@@ -37,8 +37,8 @@ to and is not seen by trainers.
 
 Turn to face it and press A. It looks back, shows the cartridge's own heart for a
 second and plays its cry. Red and Blue have no heart bubble, so it smiles there, and
-Generation III shows the heart of its own emotes. Diamond, Pearl and Platinum have none,
-so it hops.
+Generation III shows the heart of its own emotes. Diamond, Pearl and Platinum have none
+and neither have the games in Unova, so there it hops.
 
 The turn is the cartridge's own behaviour: the first press in a direction only
 turns you, so you end up facing each other. That branch is on the input path

@@ -60,8 +60,8 @@ A shiny is visible before the battle: its overworld icon uses the shiny palette,
 and the cartridge's own shiny animation and sound play when it spawns and every
 ten seconds after. Red, Blue and Yellow have no shiny of their own, so there it
 wears the colours and the sound the host gives a shiny in battle on those
-cartridges. The icons of Diamond, Pearl and Platinum have no shiny colours, so there
-the animation and the sound alone tell. HeartGold and SoulSilver show the sprite of
+cartridges. The icons of Diamond, Pearl, Platinum and the games in Unova have no shiny
+colours, so there the animation and the sound alone tell. HeartGold and SoulSilver show the sprite of
 their own walking Pokemon, which has them.
 
 **A mod worth extra shiny rolls counts here.** A wild standing on the map is
