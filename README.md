@@ -13,10 +13,6 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White
 you, `shiny_charm` off Black 2 and White 2, whose own cartridge gives one, and `voxel3d`
 off all nine, which are in 3D already.
 
-On Black, White, Black 2 and White 2, nobody has played a whole run by hand with the mods
-on, finished a randomized game or bought the Linking Cord in a shop. These four games are
-behind Settings > Advanced > Dev cartridges.
-
 | Icon | Mod | Version | Cartridges | What it does |
 | --- | --- | --- | --- | --- |
 | <img src="docs/icons_4x/voxel3d.png" alt="" width="64" height="64"> | [`voxel3d`](mods/voxel3d/) | 0.18.1 | All eleven | Draws the overworld in 3D, built from the cartridge's own tiles, from Kanto to Hoenn. Sky colours follow the clock, water is animated, and you can move the camera. Battles happen on the map you were standing on. Menus stay 2D and pixel-perfect. |
