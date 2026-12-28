@@ -4,7 +4,7 @@ Wild Pokemon walk around on the map instead of appearing during random steps.
 Each map holds a limited population drawn from its own active grass, cave and
 surf tables, each slot in the share the cartridge gives it. They only walk on
 cells where their encounter method applies, they disappear on a map change, and
-meeting one starts the normal wild battle. Runs on all sixteen cartridges.
+meeting one starts the normal wild battle. Runs on all twenty cartridges.
 
 Each one walks at most one cell every 1.6 seconds, so you have time to walk
 around them. It walks the way a map object does, sliding between the two cells
@@ -39,7 +39,7 @@ and a text box all stand still, so a long fight costs nobody their place.
 On Gold, Silver and Crystal, times of day change what a route offers, and the
 map turns over into them rather than snapping: enter a route in daylight and its
 day Pokemon are replaced by night ones as each one's own time runs out, and so does
-Generation IV. The other eight cartridges offer the same Pokemon at every hour.
+Generation IV. Generation V offers what the season has there. The other eight cartridges offer the same Pokemon at every hour.
 
 ## Where they stand
 
@@ -73,7 +73,7 @@ next one to take its place is drawn with what is true then.
 
 A Pokemon whose four DVs total 50 or more out of 60 glows gold, so you can spot
 one worth battling from across a route. About one in sixty-five has it. On
-Generations III and IV the same share of the six IVs is 155 out of 186, which about one in
+Generations III to V the same share of the six IVs is 155 out of 186, which about one in
 four hundred and sixty has.
 
 The glow is the Pokemon's own four colours walked toward a light and back over
