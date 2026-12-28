@@ -32,12 +32,17 @@ const STAGE_ORDERS: Dictionary = {
 		&"attack", &"defense", &"sp_attack", &"sp_defense", &"speed",
 		&"accuracy", &"evasion",
 	],
+	RomRegistry.GEN5: [
+		&"attack", &"defense", &"sp_attack", &"sp_defense", &"speed",
+		&"accuracy", &"evasion",
+	],
 }
 const STAGE_LABELS: Dictionary = {
 	RomRegistry.GEN1: {&"sp_attack": "SPC"},
 	RomRegistry.GEN2: {&"sp_attack": "SP.A", &"sp_defense": "SP.D"},
 	RomRegistry.GEN3: {&"sp_attack": "SPA", &"sp_defense": "SPD", &"speed": "SPE"},
 	RomRegistry.GEN4: {&"sp_attack": "SPA", &"sp_defense": "SPD", &"speed": "SPE"},
+	RomRegistry.GEN5: {&"sp_attack": "SPA", &"sp_defense": "SPD", &"speed": "SPE"},
 }
 const SHARED_LABELS: Dictionary = {
 	&"attack": "ATK",
@@ -116,7 +121,7 @@ func _stages(snapshot: Dictionary) -> Array:
 static func _places(snapshot: Dictionary) -> Dictionary:
 	match int(snapshot.get("generation", 0)):
 		RomRegistry.GEN3: return GBA_PLACES
-		RomRegistry.GEN4: return DS_PLACES
+		RomRegistry.GEN4, RomRegistry.GEN5: return DS_PLACES
 	return GB_PLACES
 
 
@@ -139,7 +144,7 @@ func _stage_side(
 		if field:
 			placement["field"] = true
 		out.append(placement)
-		at += Vector2i(0, 2 if generation == RomRegistry.GEN4 else 1)
+		at += Vector2i(0, 2 if generation >= RomRegistry.GEN4 else 1)
 	return out
 
 
