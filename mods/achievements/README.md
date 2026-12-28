@@ -3,8 +3,9 @@
 The things a run is remembered by, awarded as you reach them: nineteen on Red,
 Blue and Yellow, thirty on Gold, Silver and Crystal, twenty-one on Ruby, Sapphire,
 FireRed and LeafGreen, twenty-three on Emerald, twenty-one again on Diamond, Pearl
-and Platinum, and thirty-one on HeartGold and SoulSilver. A banner over the map says
-which one you just got, and a page in the start menu says which are left.
+and Platinum, thirty-one on HeartGold and SoulSilver, and twenty on Black, White,
+Black 2 and White 2. A banner over the map says which one you just got, and a page in
+the start menu says which are left.
 
 ## The thirty, on Johto
 
@@ -81,6 +82,14 @@ Sinnoh has the twenty-one of the generation before it, COAL BADGE to BEACON BADG
 SINNOH DEX at 150 or Platinum's 210, and a POKéDEX of all 493. HeartGold and SoulSilver
 keep Johto's list, both regions' badges and RED at the top of MT.SILVER, without
 UNOWN, and count the Pokedex as Sinnoh does: JOHTO DEX at 254, NATIONAL DEX and 493.
+
+## On Generation V
+
+Unova has the same list without HIGH ROLLER, since it has no Game Corner. Black and
+White go from TRIO BADGE to LEGEND BADGE, DRAYDEN's on one and IRIS's on the other,
+Black 2 and White 2 from BASIC BADGE to WAVE BADGE. UNOVA DEX is what the GAME FREAK
+diploma asks for, 152 on the first two and 297 on the later ones, and the POKéDEX all
+649.
 
 ## Every one is a state, not a moment
 

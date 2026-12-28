@@ -22,19 +22,35 @@ const GYMS: Dictionary = {
 		["RELIC BADGE", "BEAT FANTINA"], ["MINE BADGE", "BEAT BYRON"],
 		["ICICLE BADGE", "BEAT CANDICE"], ["BEACON BADGE", "BEAT VOLKNER"],
 	],
+	&"unova": [
+		["TRIO BADGE", "BEAT THE TRIO"], ["BASIC BADGE", "BEAT LENORA"],
+		["INSECT BADGE", "BEAT BURGH"], ["BOLT BADGE", "BEAT ELESA"],
+		["QUAKE BADGE", "BEAT CLAY"], ["JET BADGE", "BEAT SKYLA"],
+		["FREEZE BADGE", "BEAT BRYCEN"], ["LEGEND BADGE", "BEAT DRAYDEN"],
+	],
+	&"later_unova": [
+		["BASIC BADGE", "BEAT CHEREN"], ["TOXIC BADGE", "BEAT ROXIE"],
+		["INSECT BADGE", "BEAT BURGH"], ["BOLT BADGE", "BEAT ELESA"],
+		["QUAKE BADGE", "BEAT CLAY"], ["JET BADGE", "BEAT SKYLA"],
+		["LEGEND BADGE", "BEAT DRAYDEN"], ["WAVE BADGE", "BEAT MARLON"],
+	],
 }
-const JUAN: String = "BEAT JUAN"
+const OTHER_LAST: Dictionary = {RomRegistry.EMERALD: "BEAT JUAN", RomRegistry.WHITE: "BEAT IRIS"}
 const LAST_BADGE: int = 7
 const ALL_BADGES: int = 0xFF
 
 const LATIOS: int = 381
-const JIRACHI: int = 385
 const RAYQUAZA: int = 384
 const MEW: int = 151
 const LUGIA: int = 249
 const GIRATINA: int = 487
-const ARCEUS: int = 493
 const HO_OH: int = 250
+const RESHIRAM: int = 643
+const KYUREM: int = 646
+## How many there are, and who stands for them all.
+const EVERY: Dictionary = {
+	RomRegistry.GEN3: [386, 385], RomRegistry.GEN4: [493, 493], RomRegistry.GEN5: [649, 649],
+}
 
 ## What the diploma asks for, the regional legends left out.
 const REGIONS: Dictionary = {
@@ -42,6 +58,8 @@ const REGIONS: Dictionary = {
 	&"kanto": {"name": "KANTO", "dex": 150, "icon": MEW},
 	&"sinnoh": {"name": "SINNOH", "dex": 150, "icon": GIRATINA},
 	&"johto": {"name": "JOHTO", "dex": 254, "icon": HO_OH},
+	&"unova": {"name": "UNOVA", "dex": 152, "icon": RESHIRAM},
+	&"later_unova": {"name": "UNOVA", "dex": 297, "icon": KYUREM},
 }
 const PLATINUM_DEX: int = 210
 
@@ -51,6 +69,8 @@ const REGION_OF: Dictionary = {
 	RomRegistry.FIRERED: &"kanto", RomRegistry.LEAFGREEN: &"kanto",
 	RomRegistry.DIAMOND: &"sinnoh", RomRegistry.PEARL: &"sinnoh", RomRegistry.PLATINUM: &"sinnoh",
 	RomRegistry.HEARTGOLD: &"johto", RomRegistry.SOULSILVER: &"johto",
+	RomRegistry.BLACK: &"unova", RomRegistry.WHITE: &"unova",
+	RomRegistry.BLACK2: &"later_unova", RomRegistry.WHITE2: &"later_unova",
 }
 
 const SYMBOLS: Array[Dictionary] = [
@@ -68,6 +88,7 @@ const SHARED: Array[StringName] = [
 	&"champion", &"first_catch", &"hundred_caught", &"full_party", &"level_100",
 	&"shiny", &"rich", &"high_roller", &"one_day",
 ]
+const NOT_IN_UNOVA: Array[StringName] = [&"high_roller"] ## Which has no Game Corner.
 
 
 static func region(game: StringName) -> StringName:
@@ -76,8 +97,10 @@ static func region(game: StringName) -> StringName:
 
 static func rows(every: Array[Dictionary], game: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = _badges(game)
+	var in_unova: bool = RomRegistry.generation_for(game) == RomRegistry.GEN5
 	for row: Dictionary in every:
-		if StringName(row["id"]) in SHARED:
+		var id := StringName(row["id"])
+		if id in SHARED and not (in_unova and id in NOT_IN_UNOVA):
 			out.append(row)
 	out.append_array(dex(game))
 	if game == RomRegistry.EMERALD:
@@ -95,8 +118,7 @@ static func _badges(game: StringName) -> Array[Dictionary]:
 			"detail": gyms[index][1], "rule": &"badge", "at": index,
 			"icon": {"badge": index}, "sound": &"get_badge",
 		})
-	if game == RomRegistry.EMERALD:
-		out[LAST_BADGE]["detail"] = JUAN
+	out[LAST_BADGE]["detail"] = OTHER_LAST.get(game, out[LAST_BADGE]["detail"])
 	out.append({
 		"id": &"region_cleared", "name": "%s CLEARED" % REGIONS[region(game)]["name"],
 		"detail": "EIGHT BADGES", "rule": &"badge_set", "at": ALL_BADGES,
@@ -108,7 +130,7 @@ static func _badges(game: StringName) -> Array[Dictionary]:
 static func dex(game: StringName) -> Array[Dictionary]:
 	var place: Dictionary = REGIONS[region(game)]
 	var wanted: int = PLATINUM_DEX if game == RomRegistry.PLATINUM else int(place["dex"])
-	var last: int = ARCEUS if RomRegistry.generation_for(game) == RomRegistry.GEN4 else JIRACHI + 1
+	var every: Array = EVERY[RomRegistry.generation_for(game)]
 	return [
 		{
 			"id": &"regional_dex", "name": "%s DEX" % place["name"],
@@ -121,8 +143,8 @@ static func dex(game: StringName) -> Array[Dictionary]:
 			"icon": {"species": LUGIA}, "sound": &"key_item",
 		},
 		{
-			"id": &"pokedex", "name": "POK\u00e9DEX", "detail": "ALL %d CAUGHT" % last,
-			"rule": &"caught", "at": last,
-			"icon": {"species": ARCEUS if last == ARCEUS else JIRACHI}, "sound": &"key_item",
+			"id": &"pokedex", "name": "POK\u00e9DEX", "detail": "ALL %d CAUGHT" % every[0],
+			"rule": &"caught", "at": every[0],
+			"icon": {"species": every[1]}, "sound": &"key_item",
 		},
 	]
