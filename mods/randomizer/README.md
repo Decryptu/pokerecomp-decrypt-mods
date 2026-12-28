@@ -22,8 +22,8 @@ settings were changed in. Randomness comes from one written-down generator in
 what is being decided and which row it is for, so turning one setting off does
 not move what another produced.
 
-A seed does not carry the cartridge. Each of the sixteen games has its own tables,
-so seed `1234` is sixteen different runs.
+A seed does not carry the cartridge. Each of the twenty games has its own tables,
+so seed `1234` is twenty different runs.
 
 ## A run belongs to its save
 
@@ -187,7 +187,7 @@ member's stats page under a seed, or vanilla for a seed below zero, and
 `tools/randomizer_shop_shot.gd <game> <out.png> <seed>` a shop's shelf through
 its counter, so a run can be seen as well as counted.
 
-The mod needs `api_version` 63, the first host that lists every encounter table
+The mod needs `api_version` 65, the first host that lists every encounter table
 with `world_encounter_sites()` and carries a catalog of the Generation III games.
 
 ## Layout
