@@ -1,7 +1,7 @@
 {
   "id": "hidden_stats",
   "name": "Hidden Stats",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "api_version": 65,
   "entry": "mod.gd",
   "games": [

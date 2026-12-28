@@ -1,7 +1,7 @@
 {
   "id": "overworld_encounters",
   "name": "Overworld Encounters",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "api_version": 65,
   "entry": "mod.gd",
   "games": [
