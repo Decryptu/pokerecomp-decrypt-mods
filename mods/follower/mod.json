@@ -2,7 +2,7 @@
   "id": "follower",
   "name": "Follower",
   "version": "0.7.0",
-  "api_version": 63,
+  "api_version": 65,
   "entry": "mod.gd",
   "games": [
     "red",
@@ -18,7 +18,11 @@
     "leafgreen",
     "diamond",
     "pearl",
-    "platinum"
+    "platinum",
+    "black",
+    "white",
+    "black2",
+    "white2"
   ],
   "description": "One of your Pokemon walks behind you, drawn with its own party icon. Pick which one from its party menu, choose whether it stays out on a bike or on water, and put it away with one key. Face it and press A to pet it. It can also pick up hidden items."
 }

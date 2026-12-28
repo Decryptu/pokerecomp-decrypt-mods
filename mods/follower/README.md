@@ -2,8 +2,8 @@
 
 One of your Pokemon out of its ball, walking one cell behind you. It is drawn
 with the cartridge's own party icon for its species, so the mod ships no art. It
-runs on the eleven cartridges of the first three generations, and on Diamond, Pearl and
-Platinum. HeartGold and SoulSilver walk one of their own.
+runs on the eleven cartridges of the first three generations, on Diamond, Pearl and
+Platinum, and on Black, White, Black 2 and White 2. HeartGold and SoulSilver walk one of their own.
 
 ## How it moves
 
@@ -115,8 +115,8 @@ ends, standing where it was rather than under you.
 
 A host that drives a registered actor, offers a row in the party submenu, answers
 where the party is and which hidden items a map holds, and takes a cell to pick
-one up, on every cartridge. That is `api_version` 63, the first host that answers all
-of it on Generation IV too, through one `PokeWorldAPI`, which also says how far a map's cells moved when
+one up, on every cartridge. That is `api_version` 65, the first host that answers all
+of it on Generation V too, through one `PokeWorldAPI`, which also says how far a map's cells moved when
 you crossed into it and which icon stands for a party slot.
 
 ## How it is drawn
