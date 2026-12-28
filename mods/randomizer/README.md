@@ -29,8 +29,8 @@ so seed `1234` is twenty different runs.
 
 The launcher settings describe the next new run. When a save is created, the
 seed, every toggle, an algorithm version and the resolved item and badge
-placement are written into that save's own mod namespace, under 9 KB on every
-cartridge. Loading it rebuilds the run from those before gameplay reads the
+placement are written into that save's own mod namespace, under 9 KB up to
+Generation III and under 16 KB on the later ones. Loading it rebuilds the run from those before gameplay reads the
 cartridge. Changing a setting cannot reroll a save already in progress, a later
 host whose reachability answers differently cannot move its items or badges, and
 two slots cannot leak into each other. A save with no snapshot, or one made by an
@@ -108,7 +108,8 @@ and live roaming positions are untouched. On Red, Blue and Yellow that is grass,
 surfing, every Super Rod table, the Old Rod's one slot and the Good Rod's two. On
 Ruby, Sapphire, Emerald, FireRed and LeafGreen it is grass, surfing, Rock Smash,
 the three rods, the swarms the television announces, all nine sets of Altering
-Cave and the roaming Pokemon.
+Cave and the roaming Pokemon. In Unova every season's tables go, dark grass, rustling
+grass and rippling water among them.
 
 **Gifts and static Pokemon** change species only. Levels, held items, prices,
 scripts and completion flags stay put. A Game Corner prize that is a TM has no
@@ -150,7 +151,8 @@ attempts, far rarer than one seed in a billion, stays vanilla with a warning.
 
 Creating a save runs the fill once: about one second on Red, Blue, Yellow, FireRed
 and LeafGreen, two to five on Gold, Silver and Crystal, and five to twelve on
-Ruby, Sapphire and Emerald, whose story reads four times the items. The host's model errs
+Ruby, Sapphire and Emerald, whose story reads four times the items, and as long on
+Generations IV and V. The host's model errs
 toward passing, so a placement proves there is no lock the model can see, not
 that every story state is beatable. Oak's aides on Red, Blue and Yellow are item
 sites that wait on their Pokedex count, so HM05, the ITEMFINDER and the EXP.ALL

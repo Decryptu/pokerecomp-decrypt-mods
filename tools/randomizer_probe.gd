@@ -42,10 +42,11 @@ func _initialize() -> void:
 	var settings: Dictionary = options.settings(null)
 	settings["seed"] = seed_value
 
+	var host: Gen2ModHost = Gen2ModHost.instance()
+	host.set_target_game(data.id)
 	var world: Dictionary = plan.gather(data)
 	_census(data, world)
 
-	var host: Gen2ModHost = Gen2ModHost.instance()
 	var validate := func(candidate: Dictionary) -> Dictionary:
 		return host.validate_placement(data, candidate)
 	var reach := func(patches: Dictionary, held: Dictionary) -> Array:
