@@ -3,7 +3,7 @@
 Catch the same species over and over and its wild Pokemon start being drawn with
 more DV words, so a shiny comes sooner. It is the Let's Go games' Catch Combo,
 on a cartridge that has fishing, trees and rocks for it to count. It runs on all
-sixteen cartridges.
+twenty cartridges.
 
 ## The combo
 
