@@ -10,7 +10,7 @@ const CELADON_STONES: Dictionary = {"map": Vector2i(0, 125), "beside": 0}
 const CELADON_GBA: Dictionary = {"map": Vector2i(10, 3), "beside": 95}
 const LILYCOVE_RUBY: Dictionary = {"map": Vector2i(13, 19), "beside": 64}
 const LILYCOVE_EMERALD: Dictionary = {"map": Vector2i(13, 18), "beside": 64}
-## Generation IV's department stores, each by its one counter of vitamins.
+## From Generation IV on a region's one counter of vitamins, whatever map it stands on.
 const PROTEIN: Dictionary = {"beside": 46}
 const COUNTERS: Dictionary = {
 	RomRegistry.RED: CELADON_STONES,
@@ -26,6 +26,10 @@ const COUNTERS: Dictionary = {
 	RomRegistry.PLATINUM: PROTEIN,
 	RomRegistry.HEARTGOLD: PROTEIN,
 	RomRegistry.SOULSILVER: PROTEIN,
+	RomRegistry.BLACK: PROTEIN,
+	RomRegistry.WHITE: PROTEIN,
+	RomRegistry.BLACK2: PROTEIN,
+	RomRegistry.WHITE2: PROTEIN,
 }
 
 
